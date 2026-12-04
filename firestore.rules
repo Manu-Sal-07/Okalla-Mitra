@@ -33,20 +33,23 @@ service cloud.firestore {
       // Role is fixed after sign-up; verification is admin-only.
       allow update: if signedIn() && userId == uid()
                     && unchanged(['uid', 'role', 'verificationStatus', 'createdAt']);
-      allow delete: if false;
+      // Account deletion (in-app). The owner may delete only their own doc.
+      allow delete: if signedIn() && userId == uid();
     }
 
     // ---------- public profiles ----------
     // TODO(privacy): move phone numbers to a private sub-doc revealed only after acceptance.
     match /farmers/{userId} {
       allow read: if signedIn();
-      allow write: if signedIn() && userId == uid() && hasRole('farmer')
-                   && request.resource.data.uid == uid();
+      allow create, update: if signedIn() && userId == uid() && hasRole('farmer')
+                            && request.resource.data.uid == uid();
+      allow delete: if signedIn() && userId == uid();
     }
     match /labourers/{userId} {
       allow read: if signedIn();
-      allow write: if signedIn() && userId == uid() && hasRole('labourer')
-                   && request.resource.data.uid == uid();
+      allow create, update: if signedIn() && userId == uid() && hasRole('labourer')
+                            && request.resource.data.uid == uid();
+      allow delete: if signedIn() && userId == uid();
     }
 
     // ---------- jobs ----------
@@ -90,7 +93,8 @@ service cloud.firestore {
         (before().labourerId == uid() && before().status == 'PENDING'
           && after().status == 'WITHDRAWN')
       );
-      allow delete: if false;
+      // Account deletion: either party may remove the application record.
+      allow delete: if signedIn() && (before().labourerId == uid() || before().farmerId == uid());
     }
 
     // ---------- contracts ----------
@@ -168,7 +172,7 @@ service cloud.firestore {
                     && after().title is string && after().title.size() < 200
                     && after().message is string && after().message.size() < 1000;
       allow update: if signedIn() && before().recipientId == uid() && onlyChanges(['read']);
-      allow delete: if false;
+      allow delete: if signedIn() && before().recipientId == uid();
     }
 
     // ---------- reviews (UI not built yet) ----------

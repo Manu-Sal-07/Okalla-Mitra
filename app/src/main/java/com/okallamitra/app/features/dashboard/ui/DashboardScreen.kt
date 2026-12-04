@@ -50,6 +50,9 @@ import com.okallamitra.app.features.notifications.ui.NotificationViewModel
 import com.okallamitra.app.features.contracts.ui.ContractViewModel
 import com.okallamitra.app.features.contracts.ui.ContractUiState
 import com.okallamitra.app.features.contracts.data.model.Contract
+import com.okallamitra.app.features.account.ui.DeleteAccountDialog
+import com.okallamitra.app.features.account.ui.DeleteAccountViewModel
+import com.okallamitra.app.features.account.ui.LegalLinks
 import com.okallamitra.app.ui.theme.*
 import com.okallamitra.app.ui.components.ShimmerListPlaceholder
 import com.okallamitra.app.ui.components.EmptyStateWidget
@@ -122,7 +125,9 @@ fun DashboardScreen(
     farmerApplicantsViewModel: FarmerApplicantsViewModel,
     notificationViewModel: NotificationViewModel,
     contractViewModel: ContractViewModel,
-    onLogout: () -> Unit
+    deleteAccountViewModel: DeleteAccountViewModel,
+    onLogout: () -> Unit,
+    onAccountDeleted: () -> Unit
 ) {
     var activeTab by remember { mutableStateOf(DashboardTab.PROFILE) }
     val userProfile = dashboardViewModel.userProfile
@@ -153,6 +158,8 @@ fun DashboardScreen(
     }
 
     val unreadCount by notificationViewModel.unreadCount.collectAsState()
+
+    DeleteAccountDialog(viewModel = deleteAccountViewModel, onDeleted = onAccountDeleted)
 
     val tabsList = if (isFarmer) {
         listOf(DashboardTab.MY_JOBS, DashboardTab.CREATE_JOB, DashboardTab.CONTRACTS, DashboardTab.NOTIFICATIONS, DashboardTab.PROFILE)
@@ -259,7 +266,8 @@ fun DashboardScreen(
                     DashboardTab.PROFILE -> ProfileTab(
                         userName = userProfile?.phone ?: "User",
                         userRole = userProfile?.role ?: "Labourer",
-                        onLogout = onLogout
+                        onLogout = onLogout,
+                        onDeleteAccount = { deleteAccountViewModel.start() }
                     )
                 }
             }
@@ -1789,8 +1797,10 @@ fun NotificationsTab(viewModel: NotificationViewModel) {
 fun ProfileTab(
     userName: String,
     userRole: String,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onDeleteAccount: () -> Unit
 ) {
+    val profileContext = LocalContext.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1947,10 +1957,23 @@ fun ProfileTab(
                 ProfileOptionItem(icon = Icons.Default.Share, title = "ಸ್ನೇಹಿತರಿಗೆ ಹಂಚಿ / Share App")
                 Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.LightGray.copy(alpha = 0.5f)))
                 ProfileOptionItem(
+                    icon = Icons.Default.Policy,
+                    title = "ಗೌಪ್ಯತಾ ನೀತಿ / Privacy Policy",
+                    onClick = { LegalLinks.open(profileContext, LegalLinks.PRIVACY_POLICY) }
+                )
+                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.LightGray.copy(alpha = 0.5f)))
+                ProfileOptionItem(
                     icon = Icons.Default.Logout,
                     title = "ಲಾಗ್ ಔಟ್ / Log Out",
                     textColor = Color.Red,
                     onClick = onLogout
+                )
+                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.LightGray.copy(alpha = 0.5f)))
+                ProfileOptionItem(
+                    icon = Icons.Default.DeleteForever,
+                    title = "ಖಾತೆ ಅಳಿಸಿ / Delete my account",
+                    textColor = Color.Red,
+                    onClick = onDeleteAccount
                 )
             }
         }

@@ -252,6 +252,7 @@ fun AppNavHost(
             val farmerApplicantsViewModel: FarmerApplicantsViewModel = hiltViewModel()
             val notificationViewModel: NotificationViewModel = hiltViewModel()
             val contractViewModel: ContractViewModel = hiltViewModel()
+            val deleteAccountViewModel: com.okallamitra.app.features.account.ui.DeleteAccountViewModel = hiltViewModel()
             DashboardScreen(
                 dashboardViewModel = dashboardViewModel,
                 createJobViewModel = createJobViewModel,
@@ -261,6 +262,13 @@ fun AppNavHost(
                 farmerApplicantsViewModel = farmerApplicantsViewModel,
                 notificationViewModel = notificationViewModel,
                 contractViewModel = contractViewModel,
+                deleteAccountViewModel = deleteAccountViewModel,
+                onAccountDeleted = {
+                    authViewModel.logout()
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.Dashboard.route) { inclusive = true }
+                    }
+                },
                 onLogout = {
                     dashboardViewModel.onLogout()
                     authViewModel.logout()

@@ -36,6 +36,12 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
+    abstract fun bindAccountRepository(
+        accountRepositoryImpl: com.okallamitra.app.features.account.data.AccountRepositoryImpl
+    ): com.okallamitra.app.features.account.domain.AccountRepository
+
+    @Binds
+    @Singleton
     abstract fun bindAuthRepository(
         authRepositoryImpl: AuthRepositoryImpl
     ): AuthRepository
