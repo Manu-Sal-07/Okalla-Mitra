@@ -12,6 +12,7 @@ import com.okallamitra.app.features.auth.domain.UserRepository
 import com.okallamitra.app.features.notifications.fcm.FcmTokenManager
 import com.okallamitra.app.features.profile.data.model.FarmerProfile
 import com.okallamitra.app.features.profile.domain.FarmerRepository
+import com.okallamitra.app.features.profile.domain.LabourerRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -21,6 +22,7 @@ class DashboardViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository,
     private val farmerRepository: FarmerRepository,
+    private val labourerRepository: LabourerRepository,
     private val fcmTokenManager: FcmTokenManager
 ) : ViewModel() {
 
@@ -52,6 +54,7 @@ class DashboardViewModel @Inject constructor(
                         loadFarmerProfile(uid)
                     } else {
                         isProfileLoading = false
+                        loadLabourerName(uid)
                     }
                 }
                 result.onFailure { error ->
@@ -73,6 +76,24 @@ class DashboardViewModel @Inject constructor(
                     Log.e(TAG, "Failed to load farmer profile on dashboard", error)
                 }
                 isProfileLoading = false
+            }
+        }
+    }
+
+    /** Name shown in the Profile header (falls back to the phone number). */
+    var labourerName by mutableStateOf<String?>(null)
+        private set
+
+    /** Reloads the name shown on the Profile tab, e.g. after the user edits their profile. */
+    fun refreshDisplayName() {
+        val uid = authRepository.getCurrentUser()?.uid ?: return
+        if (userProfile?.role?.lowercase() == "farmer") loadFarmerProfile(uid) else loadLabourerName(uid)
+    }
+
+    private fun loadLabourerName(uid: String) {
+        viewModelScope.launch {
+            labourerRepository.getLabourerProfile(uid).collect { result ->
+                result.onSuccess { labourerName = it?.name?.takeIf { n -> n.isNotBlank() } }
             }
         }
     }

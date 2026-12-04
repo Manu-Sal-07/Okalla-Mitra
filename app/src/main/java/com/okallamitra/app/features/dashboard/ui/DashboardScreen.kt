@@ -126,6 +126,7 @@ fun DashboardScreen(
     notificationViewModel: NotificationViewModel,
     contractViewModel: ContractViewModel,
     deleteAccountViewModel: DeleteAccountViewModel,
+    onEditProfile: () -> Unit,
     onLogout: () -> Unit,
     onAccountDeleted: () -> Unit
 ) {
@@ -263,12 +264,23 @@ fun DashboardScreen(
                     DashboardTab.MY_APPLICATIONS -> LabourerApplicationsTab(viewModel = labourerApplicationsViewModel)
                     DashboardTab.CONTRACTS -> ContractsTab(viewModel = contractViewModel, isFarmer = isFarmer, dashboardViewModel = dashboardViewModel)
                     DashboardTab.NOTIFICATIONS -> NotificationsTab(viewModel = notificationViewModel)
-                    DashboardTab.PROFILE -> ProfileTab(
-                        userName = userProfile?.phone ?: "User",
-                        userRole = userProfile?.role ?: "Labourer",
+                    DashboardTab.PROFILE -> {
+                        LaunchedEffect(Unit) { dashboardViewModel.refreshDisplayName() }
+                        ProfileTab(
+                        userName = (if (isFarmer) dashboardViewModel.farmerProfile?.name else dashboardViewModel.labourerName)
+                            ?.takeIf { it.isNotBlank() } ?: userProfile?.phone ?: "User",
+                        userRole = if (isFarmer) "ರೈತ / Farmer" else "ಕಾರ್ಮಿಕ / Labourer",
+                        stats = profileStats(
+                            isFarmer = isFarmer,
+                            farmerJobs = farmerJobsViewModel,
+                            applications = labourerApplicationsViewModel,
+                            contracts = contractViewModel
+                        ),
+                        onEditProfile = onEditProfile,
                         onLogout = onLogout,
                         onDeleteAccount = { deleteAccountViewModel.start() }
                     )
+                    }
                 }
             }
         }
@@ -716,6 +728,24 @@ fun JobDetailsDialog(
 @Composable
 fun LabourerApplicationsTab(viewModel: LabourerApplicationsViewModel) {
     val uiState by viewModel.uiState.collectAsState()
+    val withdrawContext = LocalContext.current
+    var confirmWithdraw by remember { mutableStateOf<JobApplication?>(null) }
+    LaunchedEffect(viewModel) {
+        viewModel.messages.collect { Toast.makeText(withdrawContext, it, Toast.LENGTH_LONG).show() }
+    }
+    confirmWithdraw?.let { app ->
+        AlertDialog(
+            onDismissRequest = { confirmWithdraw = null },
+            title = { Text("ಅರ್ಜಿ ಹಿಂಪಡೆಯಬೇಕೆ? / Withdraw application?") },
+            text = { Text("\"${app.jobTitle}\" ಕೆಲಸಕ್ಕೆ ನೀವು ಮತ್ತೆ ಅರ್ಜಿ ಹಾಕಲು ಸಾಧ್ಯವಿಲ್ಲ.\nYou won't be able to apply to \"${app.jobTitle}\" again.") },
+            confirmButton = {
+                TextButton(onClick = { viewModel.withdraw(app.applicationId); confirmWithdraw = null }) {
+                    Text("ಹಿಂಪಡೆಯಿರಿ / Withdraw", color = Color.Red)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmWithdraw = null }) { Text("ರದ್ದು / Cancel") } }
+        )
+    }
     val dateFormatter = remember { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()) }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
@@ -845,6 +875,18 @@ fun LabourerApplicationsTab(viewModel: LabourerApplicationsViewModel) {
                                             style = MaterialTheme.typography.bodySmall,
                                             color = TextSecondary
                                         )
+                                    }
+
+                                    if (app.status == JobApplication.STATUS_PENDING) {
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                        OutlinedButton(
+                                            onClick = { confirmWithdraw = app },
+                                            enabled = viewModel.busyApplicationId == null,
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text("ಅರ್ಜಿ ಹಿಂಪಡೆಯಿರಿ / Withdraw application", fontSize = 13.sp, color = Color.Red)
+                                        }
                                     }
 
                                     if (app.status == JobApplication.STATUS_ACCEPTED && app.farmerPhone.isNotBlank()) {
@@ -999,7 +1041,8 @@ fun FarmerJobsTab(
                                                     .padding(horizontal = 10.dp, vertical = 4.dp)
                                             ) {
                                                 Text(
-                                                    text = job.status,
+                                                    // OPEN jobs whose date has passed are shown as expired (hidden from the labour feed).
+                                                    text = if (job.status == Job.STATUS_OPEN && job.isExpired()) "EXPIRED" else job.status,
                                                     color = when (job.status) {
                                                         Job.STATUS_OPEN -> PrimaryGreen
                                                         Job.STATUS_FILLED -> Color.DarkGray
@@ -1797,6 +1840,8 @@ fun NotificationsTab(viewModel: NotificationViewModel) {
 fun ProfileTab(
     userName: String,
     userRole: String,
+    stats: List<Pair<String, Int>>,
+    onEditProfile: () -> Unit,
     onLogout: () -> Unit,
     onDeleteAccount: () -> Unit
 ) {
@@ -1883,57 +1928,38 @@ fun ProfileTab(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Stats Card
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            shape = RoundedCornerShape(16.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
-        ) {
-            Row(
+        // Stats Card: real numbers from the user's own jobs, applications and contracts
+        if (stats.isNotEmpty()) {
+            Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 20.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(16.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("3", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold, color = PrimaryGreen))
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text("ಸಕ್ರಿಯ ಕೆಲಸ\nActive Jobs", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, color = TextSecondary)
-                }
-
-                // Fixed vertical divider
-                Box(
+                Row(
                     modifier = Modifier
-                        .width(1.dp)
-                        .height(44.dp)
-                        .background(Color.Gray.copy(alpha = 0.25f))
-                )
-
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("18", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold, color = PrimaryGreen))
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text("ಮುಕ್ತಾಯ\nCompleted", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, color = TextSecondary)
-                }
-
-                // Fixed vertical divider
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(44.dp)
-                        .background(Color.Gray.copy(alpha = 0.25f))
-                )
-
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("4.8", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold, color = PrimaryGreen))
-                        Icon(Icons.Default.Star, contentDescription = "Rating", tint = Color(0xFFFFB300), modifier = Modifier.size(18.dp))
+                        .fillMaxWidth()
+                        .padding(vertical = 20.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    stats.forEachIndexed { index, (label, value) ->
+                        if (index > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(44.dp)
+                                    .background(Color.Gray.copy(alpha = 0.25f))
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(value.toString(), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold, color = PrimaryGreen))
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(label, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, color = TextSecondary)
+                        }
                     }
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text("ರೇಟಿಂಗ್ಸ್\nRating", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, color = TextSecondary)
                 }
             }
         }
@@ -1950,11 +1976,24 @@ fun ProfileTab(
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                ProfileOptionItem(icon = Icons.Default.GTranslate, title = "ಭಾಷೆ ಬದಲಿಸಿ / Change Language")
+                ProfileOptionItem(icon = Icons.Default.Edit, title = "ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ / Edit Profile", onClick = onEditProfile)
                 Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.LightGray.copy(alpha = 0.5f)))
-                ProfileOptionItem(icon = Icons.Default.VerifiedUser, title = "ಪರಿಶೀಲನಾ ಸ್ಥಿತಿ / Verification Status")
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.LightGray.copy(alpha = 0.5f)))
-                ProfileOptionItem(icon = Icons.Default.Share, title = "ಸ್ನೇಹಿತರಿಗೆ ಹಂಚಿ / Share App")
+                ProfileOptionItem(
+                    icon = Icons.Default.Share,
+                    title = "ಸ್ನೇಹಿತರಿಗೆ ಹಂಚಿ / Share App",
+                    onClick = {
+                        val share = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(
+                                Intent.EXTRA_TEXT,
+                                "ಒಕ್ಕಲ ಮಿತ್ರ: ಹತ್ತಿರದ ಕೃಷಿ ಕೆಲಸ ಮತ್ತು ಕಾರ್ಮಿಕರನ್ನು ಹುಡುಕಿ.\n" +
+                                    "Okalla Mitra: find farm work and farm workers near you.\n" +
+                                    "https://okkala-mitra.web.app"
+                            )
+                        }
+                        profileContext.startActivity(Intent.createChooser(share, "Share Okalla Mitra"))
+                    }
+                )
                 Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.LightGray.copy(alpha = 0.5f)))
                 ProfileOptionItem(
                     icon = Icons.Default.Policy,
@@ -2535,6 +2574,36 @@ private fun FarmerContractActions(
             dismissButton = {
                 TextButton(onClick = { showCashConfirm = false }) { Text("ಇಲ್ಲ / No") }
             }
+        )
+    }
+}
+
+/** Real profile numbers, computed from data the dashboard already loads. */
+@Composable
+private fun profileStats(
+    isFarmer: Boolean,
+    farmerJobs: FarmerJobsViewModel,
+    applications: LabourerApplicationsViewModel,
+    contracts: ContractViewModel
+): List<Pair<String, Int>> {
+    val contractState by contracts.uiState.collectAsState()
+    val contractList = (contractState as? ContractUiState.Success)?.contracts.orEmpty()
+    val completed = contractList.count { it.contractStatus == Contract.STATUS_COMPLETED }
+    return if (isFarmer) {
+        val jobsState by farmerJobs.uiState.collectAsState()
+        val jobs = (jobsState as? FarmerJobsUiState.Success)?.jobs.orEmpty()
+        listOf(
+            "ತೆರೆದ ಕೆಲಸ\nOpen jobs" to jobs.count { it.status == Job.STATUS_OPEN && !it.isExpired() },
+            "ನೇಮಕ\nWorkers hired" to contractList.size,
+            "ಮುಕ್ತಾಯ\nCompleted" to completed
+        )
+    } else {
+        val appsState by applications.uiState.collectAsState()
+        val apps = (appsState as? LabourerApplicationsUiState.Success)?.applications.orEmpty()
+        listOf(
+            "ಅರ್ಜಿಗಳು\nApplied" to apps.size,
+            "ಸಿಕ್ಕ ಕೆಲಸ\nJobs got" to contractList.size,
+            "ಮುಕ್ತಾಯ\nCompleted" to completed
         )
     }
 }

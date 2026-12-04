@@ -221,8 +221,11 @@ fun AppNavHost(
                     navController.popBackStack()
                 },
                 onNavigateToDashboard = {
-                    navController.navigate(Screen.Dashboard.route) {
-                        popUpTo(Screen.FarmerProfileInput.route) { inclusive = true }
+                    // Editing from the Profile tab: go back to the existing dashboard.
+                    if (!navController.popBackStack(Screen.Dashboard.route, false)) {
+                        navController.navigate(Screen.Dashboard.route) {
+                            popUpTo(Screen.FarmerProfileInput.route) { inclusive = true }
+                        }
                     }
                 }
             )
@@ -236,8 +239,11 @@ fun AppNavHost(
                     navController.popBackStack()
                 },
                 onNavigateToDashboard = {
-                    navController.navigate(Screen.Dashboard.route) {
-                        popUpTo(Screen.LabourerProfileInput.route) { inclusive = true }
+                    // Editing from the Profile tab: go back to the existing dashboard.
+                    if (!navController.popBackStack(Screen.Dashboard.route, false)) {
+                        navController.navigate(Screen.Dashboard.route) {
+                            popUpTo(Screen.LabourerProfileInput.route) { inclusive = true }
+                        }
                     }
                 }
             )
@@ -263,6 +269,12 @@ fun AppNavHost(
                 notificationViewModel = notificationViewModel,
                 contractViewModel = contractViewModel,
                 deleteAccountViewModel = deleteAccountViewModel,
+                onEditProfile = {
+                    val role = dashboardViewModel.userProfile?.role?.lowercase()
+                    navController.navigate(
+                        if (role == "farmer") Screen.FarmerProfileInput.route else Screen.LabourerProfileInput.route
+                    )
+                },
                 onAccountDeleted = {
                     authViewModel.logout()
                     navController.navigate(Screen.Login.route) {

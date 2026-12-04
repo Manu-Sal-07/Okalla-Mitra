@@ -7,7 +7,14 @@ import com.okallamitra.app.features.applications.data.model.JobApplication
 import com.okallamitra.app.features.applications.domain.ApplicationRepository
 import com.okallamitra.app.features.auth.domain.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -54,6 +61,23 @@ class LabourerApplicationsViewModel @Inject constructor(
                     _uiState.value = LabourerApplicationsUiState.Error(error.message ?: "ಅರ್ಜಿಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ / Failed to load applications.")
                 }
             }
+        }
+    }
+
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
+
+    var busyApplicationId by mutableStateOf<String?>(null)
+        private set
+
+    fun withdraw(applicationId: String) {
+        if (busyApplicationId != null) return
+        busyApplicationId = applicationId
+        viewModelScope.launch {
+            val result = applicationRepository.withdrawApplication(applicationId).first()
+            busyApplicationId = null
+            result.onSuccess { _messages.tryEmit("ಅರ್ಜಿ ಹಿಂಪಡೆಯಲಾಗಿದೆ / Application withdrawn") }
+            result.onFailure { _messages.tryEmit(it.message ?: "ಏನೋ ತಪ್ಪಾಗಿದೆ / Something went wrong") }
         }
     }
 }

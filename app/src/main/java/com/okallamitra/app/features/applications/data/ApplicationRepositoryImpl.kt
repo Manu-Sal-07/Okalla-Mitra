@@ -302,6 +302,23 @@ class ApplicationRepositoryImpl @Inject constructor(
         awaitClose()
     }
 
+    override fun withdrawApplication(applicationId: String): Flow<Result<Unit>> = callbackFlow {
+        val ref = firestore.collection("applications").document(applicationId)
+        firestore.runTransaction { tx ->
+            val status = tx.get(ref).getString("status")
+            if (status != JobApplication.STATUS_PENDING) {
+                throw IllegalStateException("ಈ ಅರ್ಜಿಯನ್ನು ಈಗ ಹಿಂಪಡೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ / This application can no longer be withdrawn")
+            }
+            tx.update(ref, mapOf("status" to JobApplication.STATUS_WITHDRAWN, "updatedAt" to Date()))
+        }
+            .addOnSuccessListener { trySend(Result.success(Unit)); close() }
+            .addOnFailureListener {
+                Log.e(TAG, "Failed to withdraw application $applicationId", it)
+                trySend(Result.failure(it)); close()
+            }
+        awaitClose()
+    }
+
     override fun checkHasApplied(labourerId: String, jobId: String): Flow<Result<Boolean>> = callbackFlow {
         firestore.collection("applications")
             .whereEqualTo("labourerId", labourerId)

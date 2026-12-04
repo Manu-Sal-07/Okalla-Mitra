@@ -10,7 +10,7 @@ _Review date: 2026-12-04 · Scope: everything in `okalla_Mitra/` (about 8.7k lin
 
 | Item | Status |
 |---|---|
-| B1 applicationId | ✅ `com.okallamitra.app` (code renamed); ⏳ add this Android app in Firebase and replace `app/google-services.json` |
+| B1 applicationId | ✅ `com.okallamitra.app`, registered in Firebase with `google-services.json` |
 | B2 signing + AAB | ✅ `keystore.properties` signing config; run `./gradlew bundleRelease` |
 | B3 R8 | ✅ minify + resource shrinking, keep rules |
 | B4 app name / icon | ✅ name "Okalla Mitra" / "ಒಕ್ಕಲ ಮಿತ್ರ"; ⏳ real icon still needed |
@@ -18,11 +18,14 @@ _Review date: 2026-12-04 · Scope: everything in `okalla_Mitra/` (about 8.7k lin
 | B6 privacy policy, account deletion | ✅ `website/` pages (Firebase Hosting), in-app deletion, Data Safety answers in `docs/PLAY_STORE_COMPLIANCE.md`; ⏳ fill in contact placeholders and deploy |
 | B8 notification permission | ✅ requested on dashboard (Android 13+) |
 | B9 PII in logs | ✅ debug/info logs stripped from release by R8; OTP and payload logs removed |
-| R1–R7 rules | ✅ rewritten, with 22 emulator tests in `firestore-tests/` |
+| R1–R7 rules | ✅ rewritten, with 27 emulator tests in `firestore-tests/` |
 | P1–P4 payments | ✅ Razorpay removed; direct UPI / cash, labourer confirms receipt; amount = wage × days |
 | F1–F6 | ✅ phones on applications, `read`/`available` field mapping, no profile overwrite, OTP auto-verify, accept guards, one application per job |
 | F11 | ✅ partly: toasts and disabled buttons for contract and applicant actions |
-| F7, F8, F10, F12, F13 | ⏳ next (job expiry, geo/paginated feed, per-tab navigation, withdraw, profile tab) |
+| F7 job expiry | ✅ on the client (free tier): past-dated jobs are hidden from the feed and labelled EXPIRED for the farmer. A scheduled function can replace this once the project is on Blaze |
+| F12 withdraw | ✅ labourers can withdraw a PENDING application (with a confirmation dialog) |
+| F13 profile tab | ✅ real name and role, real stats (no fake rating), Edit profile, Share app; dead Language and Verification items removed |
+| F8, F10 | ⏳ next (geo/paginated feed, per-tab navigation) |
 
 ---
 

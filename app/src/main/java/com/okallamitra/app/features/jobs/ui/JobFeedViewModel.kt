@@ -196,7 +196,7 @@ class JobFeedViewModel @Inject constructor(
                     distance <= limit
                 }
 
-                matchesSearch && matchesCategory && matchesDistrict && matchesWage && matchesDistance
+                !job.isExpired() && matchesSearch && matchesCategory && matchesDistrict && matchesWage && matchesDistance
             }
 
             if (filtered.isEmpty()) {
