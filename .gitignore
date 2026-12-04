@@ -1,0 +1,34 @@
+# Build output
+*.iml
+.gradle/
+.kotlin/
+/build
+/app/build
+/app/release/
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+
+# IDE
+.idea/
+.DS_Store
+
+# Local machine / secrets (NEVER commit)
+local.properties
+.env
+keystore.properties
+*.jks
+*.keystore
+
+# Logs and scratch files
+build_log*.txt
+*.log
+quest.py
+
+# Cloud Functions
+functions/node_modules/
+functions/lib/
+.firebase/
+firebase-debug.log

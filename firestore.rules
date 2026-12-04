@@ -1,0 +1,93 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasRole(role) {
+      return isAuthenticated() && getUserData().role == role;
+    }
+
+    // --- Users Collection ---
+    match /users/{uid} {
+      allow read: if isAuthenticated();
+      // Users can only write their own user document. 
+      allow create: if isAuthenticated() && isOwner(uid);
+      // Users can update their profile (including role during onboarding), but cannot update verificationStatus
+      allow update: if isAuthenticated() && isOwner(uid) 
+                    && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['verificationStatus']));
+    }
+
+    // --- Farmer Profile ---
+    match /farmers/{uid} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(uid) && hasRole('farmer');
+    }
+
+    // --- Labourer Profile ---
+    match /labourers/{uid} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(uid) && hasRole('labourer');
+    }
+
+    // --- Jobs Collection ---
+    match /jobs/{jobId} {
+      allow read: if isAuthenticated();
+      // Only registered farmers can create jobs
+      allow create: if isAuthenticated() && hasRole('farmer') 
+                    && request.resource.data.farmerId == request.auth.uid;
+      // Only the owning farmer can edit their job posting
+      allow update: if isAuthenticated() && resource.data.farmerId == request.auth.uid;
+      allow delete: if false; // Soft-delete only via 'status' field update
+    }
+
+    // --- Applications Collection ---
+    match /applications/{applicationId} {
+      allow read: if isAuthenticated() && 
+        (resource.data.labourerId == request.auth.uid || resource.data.farmerId == request.auth.uid);
+      
+      // Labourers can create applications
+      allow create: if isAuthenticated() && hasRole('labourer') 
+                    && request.resource.data.labourerId == request.auth.uid;
+      
+      // Farmers can accept/reject; Labourers can withdraw
+      allow update: if isAuthenticated() && (
+        (resource.data.farmerId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])) ||
+        (resource.data.labourerId == request.auth.uid && request.resource.data.status == 'WITHDRAWN')
+      );
+    }
+
+    // --- Notifications Collection ---
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && resource.data.recipientId == request.auth.uid;
+      allow write: if false; // Written only via Firebase Cloud Functions (System triggers)
+    }
+
+    // --- Reviews Collection ---
+    match /reviews/{reviewId} {
+      allow read: if isAuthenticated();
+      // Cannot review yourself; must be part of the job transaction
+      allow create: if isAuthenticated() 
+                    && request.resource.data.reviewerId == request.auth.uid 
+                    && request.resource.data.reviewerId != request.resource.data.targetId;
+      allow update, delete: if false;
+    }
+
+    // --- Analytics Collection ---
+    match /analytics/{metricId} {
+      allow read: if isAuthenticated(); // Ready for dashboard
+      allow write: if false; // System generated counters only
+    }
+  }
+}

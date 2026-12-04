@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1044704308087",
+    "project_id": "okkala-mitra",
+    "storage_bucket": "okkala-mitra.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1044704308087:android:5965a0b0749f09e4720f72",
+        "android_client_info": {
+          "package_name": "com.example.okalla_mitra"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDhGRhdgYpzK0y5_hqkrrTwSIlZxP0OGVQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

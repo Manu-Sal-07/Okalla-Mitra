@@ -1,0 +1,22 @@
+# Okalla Mitra (ಒಕ್ಕಲ ಮಿತ್ರ)
+
+A Kannada-first Android app that connects **farmers** who need daily-wage farm labour with **labourers** looking for work nearby.
+
+- **App:** Kotlin, Jetpack Compose, Hilt, Firebase (phone auth, Firestore, FCM, Crashlytics)
+- **Backend:** Firestore security rules (`firestore.rules`) and indexes (`firestore.indexes.json`)
+- **Planning docs:** [`docs/CTO_REVIEW.md`](docs/CTO_REVIEW.md) (technical roadmap), [`docs/CFO_REVIEW.md`](docs/CFO_REVIEW.md) (costs and viability)
+
+## Build
+
+1. Install Android Studio (JDK 17+).
+2. Put `app/google-services.json` from the Firebase console in place. It's committed for the current Firebase app.
+3. Debug build: `./gradlew assembleDebug`
+4. Release build: copy `keystore.properties.example` to `keystore.properties`, fill it in, then run `./gradlew bundleRelease`.
+
+## Deploy Firestore rules
+
+```
+firebase deploy --only firestore:rules,firestore:indexes
+```
+
+Never commit `.env`, `keystore.properties`, or `*.jks`.
