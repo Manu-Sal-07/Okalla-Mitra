@@ -1,5 +1,5 @@
 # --- Firestore models: mapped by reflection (no-arg constructors + getters/setters) ---
--keep class com.example.okalla_mitra.features.**.data.model.** { *; }
+-keep class com.okallamitra.app.features.**.data.model.** { *; }
 -keepattributes Signature, *Annotation*, InnerClasses, EnclosingMethod
 
 # --- Strip verbose/debug/info logs from release builds (they contain PII) ---

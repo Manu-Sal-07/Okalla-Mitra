@@ -10,7 +10,7 @@ _Review date: 2026-12-04 · Scope: everything in `okalla_Mitra/` (about 8.7k lin
 
 | Item | Status |
 |---|---|
-| B1 applicationId | ⏳ **Needs founder action**: register the new package in Firebase, then switch (see PR notes) |
+| B1 applicationId | ✅ `com.okallamitra.app` (code renamed); ⏳ add this Android app in Firebase and replace `app/google-services.json` |
 | B2 signing + AAB | ✅ `keystore.properties` signing config; run `./gradlew bundleRelease` |
 | B3 R8 | ✅ minify + resource shrinking, keep rules |
 | B4 app name / icon | ✅ name "Okalla Mitra" / "ಒಕ್ಕಲ ಮಿತ್ರ"; ⏳ real icon still needed |

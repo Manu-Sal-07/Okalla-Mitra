@@ -16,7 +16,7 @@ val keystoreProps = Properties().apply {
 }
 
 android {
-    namespace = "com.example.okalla_mitra"
+    namespace = "com.okallamitra.app"
     compileSdk {
         version = release(36) {
             minorApiLevel = 1
@@ -24,7 +24,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.okalla_mitra"
+        applicationId = "com.okallamitra.app"
         minSdk = 24
         targetSdk = 36
         versionCode = 2
