@@ -14,6 +14,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -46,6 +48,10 @@ class AuthViewModel @Inject constructor(
     private val _profileSaveState = MutableStateFlow<ProfileSaveState>(ProfileSaveState.Idle)
     val profileSaveState: StateFlow<ProfileSaveState> = _profileSaveState.asStateFlow()
 
+    /** Set when the splash screen can't load the signed-in user's profile (e.g. no network). */
+    private val _sessionError = MutableStateFlow<String?>(null)
+    val sessionError: StateFlow<String?> = _sessionError.asStateFlow()
+
     var phoneNumber: String = ""
         private set
 
@@ -55,11 +61,11 @@ class AuthViewModel @Inject constructor(
     fun sendOtp(phone: String, activity: Activity) {
         phoneNumber = phone
         _authState.value = AuthState.Loading
-        Log.d(TAG, "Requesting OTP for phone: $phone")
 
         val callbacks = object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
             override fun onVerificationCompleted(credential: PhoneAuthCredential) {
-                Log.d(TAG, "onVerificationCompleted: Auto-verification completed or credential generated")
+                // Instant verification / SMS auto-retrieval: sign in directly, no manual code entry needed.
+                signInWith(credential)
             }
 
             override fun onVerificationFailed(e: FirebaseException) {
@@ -71,7 +77,6 @@ class AuthViewModel @Inject constructor(
                 id: String,
                 token: PhoneAuthProvider.ForceResendingToken
             ) {
-                Log.d(TAG, "onCodeSent: verificationId = $id")
                 verificationId = id
                 resendToken = token
                 _authState.value = AuthState.OtpSent(id, token)
@@ -91,8 +96,6 @@ class AuthViewModel @Inject constructor(
         }
 
         _authState.value = AuthState.Loading
-        Log.d(TAG, "Verifying OTP: $otpCode")
-
         viewModelScope.launch {
             authRepository.verifyOtp(id, otpCode).collect { result ->
                 result.onSuccess { user ->
@@ -107,9 +110,33 @@ class AuthViewModel @Inject constructor(
         }
     }
 
+    private fun signInWith(credential: PhoneAuthCredential) {
+        _authState.value = AuthState.Loading
+        viewModelScope.launch {
+            authRepository.signInWithCredential(credential).collect { result ->
+                result.onSuccess { user -> checkUserExists(user.uid) }
+                result.onFailure { error ->
+                    Log.e(TAG, "Auto sign-in failed", error)
+                    _authState.value = AuthState.Error(error.localizedMessage ?: "OTP verification failed")
+                }
+            }
+        }
+    }
+
+    /** Fetch the user doc, retrying transient failures (rural networks are flaky). */
+    private suspend fun fetchProfileWithRetry(uid: String, attempts: Int = 3): Result<UserProfile?> {
+        var last: Result<UserProfile?> = Result.failure(IllegalStateException("not attempted"))
+        repeat(attempts) { i ->
+            last = userRepository.getUserProfile(uid).first()
+            if (last.isSuccess) return last
+            delay(1000L * (i + 1))
+        }
+        return last
+    }
+
     private fun checkUserExists(uid: String) {
         viewModelScope.launch {
-            userRepository.getUserProfile(uid).collect { result ->
+            fetchProfileWithRetry(uid).let { result ->
                 result.onSuccess { profile ->
                     if (profile != null) {
                         Log.d(TAG, "checkUserExists: Profile found. completed = ${profile.profileCompleted}, role = ${profile.role}")
@@ -124,8 +151,9 @@ class AuthViewModel @Inject constructor(
                     }
                 }
                 result.onFailure { error ->
+                    // Do NOT treat this as a new user: that previously led to overwriting real profiles.
                     Log.e(TAG, "checkUserExists: Failed to check user profile", error)
-                    _authState.value = AuthState.Success(isNewUser = true, profileCompleted = false, role = "")
+                    _authState.value = AuthState.Error("ಪ್ರೊಫೈಲ್ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ / Couldn't load your profile. Check your internet and try again.")
                 }
             }
         }
@@ -144,8 +172,9 @@ class AuthViewModel @Inject constructor(
             return
         }
 
+        _sessionError.value = null
         viewModelScope.launch {
-            userRepository.getUserProfile(currentUser.uid).collect { result ->
+            fetchProfileWithRetry(currentUser.uid).let { result ->
                 result.onSuccess { profile ->
                     if (profile != null) {
                         if (profile.profileCompleted) {
@@ -162,7 +191,8 @@ class AuthViewModel @Inject constructor(
                     }
                 }
                 result.onFailure {
-                    onNavigateToRoleSelection()
+                    // Stay on splash with a Retry button instead of routing to role selection.
+                    _sessionError.value = "ಸಂಪರ್ಕ ವಿಫಲವಾಗಿದೆ / Couldn't connect. Check your internet."
                 }
             }
         }
@@ -186,7 +216,6 @@ class AuthViewModel @Inject constructor(
             profileCompleted = false
         )
 
-        Log.d(TAG, "Saving user profile to Firestore: $profile")
         viewModelScope.launch {
             userRepository.createUserProfile(profile).collect { result ->
                 result.onSuccess {

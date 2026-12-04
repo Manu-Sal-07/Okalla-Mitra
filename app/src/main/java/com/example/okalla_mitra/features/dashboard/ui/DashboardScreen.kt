@@ -60,9 +60,12 @@ import com.example.okalla_mitra.ui.components.ProfileSkeleton
 import java.text.SimpleDateFormat
 import java.util.*
 import android.app.Activity
-import com.razorpay.Checkout
-import com.example.okalla_mitra.BuildConfig
-import org.json.JSONObject
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 
 @Composable
 fun CompactScreenHeader(
@@ -127,6 +130,19 @@ fun DashboardScreen(
 
     LaunchedEffect(Unit) {
         dashboardViewModel.loadUserProfileAndData()
+    }
+
+    // Android 13+ needs a runtime grant before any push notification can be shown.
+    val dashContext = LocalContext.current
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* No-op: in-app Alerts tab still works if denied */ }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(dashContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     // Set default active tab based on role once loaded
@@ -1140,6 +1156,10 @@ fun JobApplicantsDialog(
     onDismiss: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val applicantsContext = LocalContext.current
+    LaunchedEffect(viewModel) {
+        viewModel.messages.collect { Toast.makeText(applicantsContext, it, Toast.LENGTH_LONG).show() }
+    }
 
     LaunchedEffect(job.jobId) {
         viewModel.loadApplicantsForJob(job.jobId)
@@ -1277,6 +1297,7 @@ fun JobApplicantsDialog(
                                                 ) {
                                                     Button(
                                                         onClick = { viewModel.acceptApplicant(app.applicationId, app.jobId) },
+                                                        enabled = viewModel.busyApplicationId == null,
                                                         colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
                                                         modifier = Modifier.weight(1f),
                                                         shape = RoundedCornerShape(8.dp),
@@ -1286,6 +1307,7 @@ fun JobApplicantsDialog(
                                                     }
                                                     OutlinedButton(
                                                         onClick = { viewModel.rejectApplicant(app.applicationId) },
+                                                        enabled = viewModel.busyApplicationId == null,
                                                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Red),
                                                         modifier = Modifier.weight(1f),
                                                         shape = RoundedCornerShape(8.dp),
@@ -2055,6 +2077,10 @@ fun AuditStep(
 fun ContractsTab(viewModel: ContractViewModel, isFarmer: Boolean, dashboardViewModel: DashboardViewModel) {
     val uiState by viewModel.uiState.collectAsState()
     var selectedContract by remember { mutableStateOf<Contract?>(null) }
+    val toastContext = LocalContext.current
+    LaunchedEffect(viewModel) {
+        viewModel.messages.collect { Toast.makeText(toastContext, it, Toast.LENGTH_LONG).show() }
+    }
     val dateFormatter = remember { SimpleDateFormat("dd MMM yyyy HH:mm", Locale.getDefault()) }
     val shortDateFormatter = remember { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()) }
 
@@ -2116,7 +2142,7 @@ fun ContractsTab(viewModel: ContractViewModel, isFarmer: Boolean, dashboardViewM
                                     color = TextPrimary
                                 )
                                 Text(
-                                    text = "ಕೂಲಿ / Wage: ₹${contract.agreedWage}/day",
+                                    text = "ಕೂಲಿ / Wage: ₹${contract.agreedWage.toLong()}/day × ${contract.durationDays} = ₹${contract.payableAmount().toLong()}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Medium,
                                     color = PrimaryGreen
@@ -2191,7 +2217,8 @@ fun ContractsTab(viewModel: ContractViewModel, isFarmer: Boolean, dashboardViewM
                     Text(text = "ರೈತ / Farmer: ${contract.farmerName}")
                     Text(text = "ಕಾರ್ಮಿಕ / Labourer: ${contract.labourerName}")
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(text = "ಗೊತ್ತುಪಡಿಸಿದ ಕೂಲಿ / Wage: ₹${contract.agreedWage}/day", color = PrimaryGreen, fontWeight = FontWeight.Bold)
+                    Text(text = "ಗೊತ್ತುಪಡಿಸಿದ ಕೂಲಿ / Wage: ₹${contract.agreedWage.toLong()}/day × ${contract.durationDays} day(s)", color = PrimaryGreen, fontWeight = FontWeight.Bold)
+                    Text(text = "ಒಟ್ಟು ಮೊತ್ತ / Total: ₹${contract.payableAmount().toLong()}", fontWeight = FontWeight.Bold)
                     Text(text = "ದಿನಾಂಕ / Date: ${contract.jobDate?.let { shortDateFormatter.format(it) } ?: ""}")
                     
                     Spacer(modifier = Modifier.height(16.dp))
@@ -2250,8 +2277,14 @@ fun ContractsTab(viewModel: ContractViewModel, isFarmer: Boolean, dashboardViewM
                                         text = "ಪಾವತಿ ಸ್ಥಿತಿ / Payment Status: ${contract.paymentStatus}",
                                         style = MaterialTheme.typography.bodySmall.copy(
                                             fontWeight = FontWeight.Bold,
-                                            color = if (contract.paymentStatus == "PAID" || contract.paymentStatus == "SUCCESS") PrimaryGreen else Color(0xFFE91E63)
+                                            color = if (contract.paymentStatus == Contract.PAYMENT_CONFIRMED || contract.paymentStatus == "PAID" || contract.paymentStatus == "SUCCESS") PrimaryGreen else Color(0xFFE91E63)
                                         )
+                                    )
+                                }
+                                if (contract.paymentMethod.isNotEmpty()) {
+                                    Text(
+                                        text = "ವಿಧಾನ / Method: ${contract.paymentMethod}",
+                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, color = TextSecondary)
                                     )
                                 }
                                 val txnId = if (contract.razorpayPaymentId.isNotEmpty()) contract.razorpayPaymentId else contract.transactionId
@@ -2271,107 +2304,22 @@ fun ContractsTab(viewModel: ContractViewModel, isFarmer: Boolean, dashboardViewM
                     Spacer(modifier = Modifier.height(20.dp))
 
                     // Role-based Action Buttons
+                    val busyId by viewModel.busyContractId.collectAsState()
+                    val isBusy = busyId == contract.contractId
                     if (!isFarmer) {
-                        // Labourer Actions
-                        if (contract.contractStatus == Contract.STATUS_ACTIVE) {
-                            Button(
-                                onClick = {
-                                    viewModel.requestCompletion(contract.contractId)
-                                    selectedContract = null
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
-                            ) {
-                                Text("ಕೆಲಸ ಮುಗಿದಿದೆ ಎಂದು ವಿನಂತಿಸಿ / Request Completion")
-                            }
-                        } else if (contract.contractStatus == Contract.STATUS_COMPLETION_REQUESTED) {
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = MintGreen,
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text(
-                                    text = "ವಿನಂತಿಯನ್ನು ಕಳುಹಿಸಲಾಗಿದೆ / Completion Requested\n(ರೈತರ ಅನುಮೋದನೆಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ / Waiting for Farmer's Approval)",
-                                    modifier = Modifier.padding(12.dp),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = PrimaryGreen,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
+                        LabourerContractActions(
+                            contract = contract,
+                            isBusy = isBusy,
+                            onRequestCompletion = { viewModel.requestCompletion(contract.contractId) },
+                            onConfirmReceived = { viewModel.confirmPaymentReceived(contract.contractId) },
+                            onDispute = { viewModel.disputePayment(contract.contractId) }
+                        )
                     } else {
-                        val context = LocalContext.current
-                        val activity = context.findActivity()
-                        val farmerName = dashboardViewModel.farmerProfile?.name ?: contract.farmerName
-                        val farmerPhone = dashboardViewModel.farmerProfile?.phone ?: dashboardViewModel.userProfile?.phone ?: ""
-
-                        if (contract.contractStatus == Contract.STATUS_COMPLETION_REQUESTED) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Button(
-                                    onClick = {
-                                        viewModel.rejectCompletionRequest(contract.contractId)
-                                        selectedContract = null
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
-                                ) {
-                                    Text("ತಿರಸ್ಕರಿಸಿ / Reject")
-                                }
-                                Button(
-                                    onClick = {
-                                        android.util.Log.d("RazorpayCheckout", "PAYMENT_STEP_1 = Approve clicked (Approve & Pay)")
-                                        viewModel.approveCompletion(contract.contractId)
-                                        viewModel.setActivePaymentContract(contract.contractId)
-                                        if (activity != null) {
-                                            startRazorpayCheckout(activity, contract, farmerName, farmerPhone)
-                                        } else {
-                                            android.util.Log.e("RazorpayCheckout", "Cannot open checkout - Activity is null")
-                                        }
-                                        selectedContract = null
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
-                                ) {
-                                    Text("ಅನುಮೋದಿಸಿ ಮತ್ತು ಪಾವತಿಸಿ / Approve & Pay")
-                                }
-                            }
-                        } else if (contract.contractStatus == Contract.STATUS_PAYMENT_PENDING) {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = Color(0xFFFFF3E0),
-                                    shape = RoundedCornerShape(8.dp)
-                                ) {
-                                    Text(
-                                        text = "ಪಾವತಿ ಬಾಕಿ ಇದೆ / Payment Pending",
-                                        modifier = Modifier.padding(12.dp),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color(0xFFE65100),
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Button(
-                                    onClick = {
-                                        android.util.Log.d("RazorpayCheckout", "PAYMENT_STEP_1 = Approve clicked (Pay Now)")
-                                        viewModel.setActivePaymentContract(contract.contractId)
-                                        if (activity != null) {
-                                            startRazorpayCheckout(activity, contract, farmerName, farmerPhone)
-                                        } else {
-                                            android.util.Log.e("RazorpayCheckout", "Cannot open checkout - Activity is null")
-                                        }
-                                        selectedContract = null
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
-                                ) {
-                                    Text("ಈಗ ಪಾವತಿಸಿ (Razorpay) / Pay Now (Razorpay)")
-                                }
-                            }
-                        }
+                        FarmerContractActions(
+                            contract = contract,
+                            isBusy = isBusy,
+                            viewModel = viewModel
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -2384,54 +2332,186 @@ fun ContractsTab(viewModel: ContractViewModel, isFarmer: Boolean, dashboardViewM
     }
 }
 
-private fun android.content.Context.findActivity(): Activity? {
-    var currentContext = this
-    while (currentContext is android.content.ContextWrapper) {
-        if (currentContext is Activity) {
-            return currentContext
-        }
-        currentContext = currentContext.baseContext
+
+// --- Contract actions (UPI / cash settlement, two-party confirmation) ---
+
+@Composable
+private fun StatusNote(text: String, background: Color = MintGreen, color: Color = PrimaryGreen) {
+    Surface(modifier = Modifier.fillMaxWidth(), color = background, shape = RoundedCornerShape(8.dp)) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(12.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = color,
+            textAlign = TextAlign.Center
+        )
     }
-    return null
 }
 
-private fun startRazorpayCheckout(
-    activity: Activity,
+@Composable
+private fun LabourerContractActions(
     contract: Contract,
-    farmerName: String,
-    farmerPhone: String
+    isBusy: Boolean,
+    onRequestCompletion: () -> Unit,
+    onConfirmReceived: () -> Unit,
+    onDispute: () -> Unit
 ) {
-    android.util.Log.d("RazorpayCheckout", "PAYMENT_STEP_3 = Opening Razorpay Checkout")
-    android.util.Log.d("RazorpayCheckout", "Razorpay Key ID loaded from BuildConfig: ${BuildConfig.RAZORPAY_KEY_ID}")
-    if (BuildConfig.RAZORPAY_KEY_ID.isEmpty()) {
-        android.util.Log.e("RazorpayCheckout", "Razorpay Key ID is empty!")
+    when (contract.contractStatus) {
+        Contract.STATUS_ACTIVE -> Button(
+            onClick = onRequestCompletion,
+            enabled = !isBusy,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+        ) { Text("ಕೆಲಸ ಮುಗಿದಿದೆ ಎಂದು ವಿನಂತಿಸಿ / Request Completion") }
+
+        Contract.STATUS_COMPLETION_REQUESTED -> StatusNote(
+            "ವಿನಂತಿಯನ್ನು ಕಳುಹಿಸಲಾಗಿದೆ / Completion Requested\n(ರೈತರ ಅನುಮೋದನೆಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ / Waiting for Farmer's Approval)"
+        )
+
+        Contract.STATUS_PAYMENT_PENDING -> StatusNote(
+            "ರೈತರು ₹${contract.payableAmount().toLong()} ಪಾವತಿಸಬೇಕಿದೆ / Waiting for the farmer to pay ₹${contract.payableAmount().toLong()}",
+            background = Color(0xFFFFF3E0), color = Color(0xFFE65100)
+        )
+
+        Contract.STATUS_PAID -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatusNote(
+                "ರೈತರು ₹${contract.payableAmount().toLong()} ಪಾವತಿಸಿದ್ದಾರೆ (${contract.paymentMethod}). ಹಣ ಬಂದಿದೆಯೇ?\n" +
+                    "The farmer says they paid ₹${contract.payableAmount().toLong()} (${contract.paymentMethod}). Did you receive it?"
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onDispute, enabled = !isBusy, modifier = Modifier.weight(1f)) {
+                    Text("ಬಂದಿಲ್ಲ / Not received")
+                }
+                Button(
+                    onClick = onConfirmReceived,
+                    enabled = !isBusy,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                ) { Text("ಬಂದಿದೆ / Received") }
+            }
+        }
+
+        Contract.STATUS_COMPLETED -> StatusNote("ಪೂರ್ಣಗೊಂಡಿದೆ / Completed and paid ✓")
     }
-    
-    val checkout = Checkout()
-    checkout.setKeyID(BuildConfig.RAZORPAY_KEY_ID)
-    try {
-        val options = JSONObject()
-        options.put("name", "Okkala Mitra")
-        options.put("description", "Agricultural Labour Marketplace")
-        options.put("theme.color", "#2E7D32")
-        options.put("currency", "INR")
-        
-        val amountInPaise = (contract.agreedWage * 100).toLong()
-        options.put("amount", amountInPaise)
-        
-        val prefill = JSONObject()
-        prefill.put("name", farmerName)
-        prefill.put("contact", farmerPhone)
-        options.put("prefill", prefill)
-        
-        val retry = JSONObject()
-        retry.put("enabled", true)
-        retry.put("max_count", 4)
-        options.put("retry", retry)
-        
-        android.util.Log.d("RazorpayCheckout", "Calling checkout.open() with options: $options")
-        checkout.open(activity, options)
-    } catch (e: Exception) {
-        android.util.Log.e("RazorpayCheckout", "Error opening Razorpay checkout", e)
+}
+
+@Composable
+private fun FarmerContractActions(
+    contract: Contract,
+    isBusy: Boolean,
+    viewModel: ContractViewModel
+) {
+    val context = LocalContext.current
+    var upiId by remember(contract.labourerId) { mutableStateOf<String?>(null) }
+    var showCashConfirm by remember { mutableStateOf(false) }
+    var upiReference by remember { mutableStateOf("") }
+    val amount = contract.payableAmount()
+
+    LaunchedEffect(contract.labourerId, contract.contractStatus) {
+        if (contract.contractStatus == Contract.STATUS_PAYMENT_PENDING) {
+            upiId = viewModel.labourerUpiId(contract.labourerId)
+        }
+    }
+
+    when (contract.contractStatus) {
+        Contract.STATUS_ACTIVE -> StatusNote("ಕೆಲಸ ನಡೆಯುತ್ತಿದೆ / Work in progress")
+
+        Contract.STATUS_COMPLETION_REQUESTED -> Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(
+                onClick = { viewModel.rejectCompletionRequest(contract.contractId) },
+                enabled = !isBusy,
+                modifier = Modifier.weight(1f)
+            ) { Text("ತಿರಸ್ಕರಿಸಿ / Reject") }
+            Button(
+                onClick = { viewModel.approveCompletion(contract.contractId) },
+                enabled = !isBusy,
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+            ) { Text("ಅನುಮೋದಿಸಿ / Approve") }
+        }
+
+        Contract.STATUS_PAYMENT_PENDING -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (contract.paymentStatus == Contract.PAYMENT_DISPUTED) {
+                StatusNote(
+                    "ಕಾರ್ಮಿಕರು ಹಣ ಬಂದಿಲ್ಲ ಎಂದಿದ್ದಾರೆ / The worker says the payment did not arrive. Please check and pay again.",
+                    background = Color(0xFFFFEBEE), color = Color(0xFFC62828)
+                )
+            }
+            StatusNote(
+                "${contract.labourerName} ಅವರಿಗೆ ₹${amount.toLong()} ಪಾವತಿಸಿ / Pay ₹${amount.toLong()} to ${contract.labourerName}",
+                background = Color(0xFFFFF3E0), color = Color(0xFFE65100)
+            )
+            val vpa = upiId
+            if (!vpa.isNullOrBlank()) {
+                Button(
+                    onClick = {
+                        val uri = Uri.parse("upi://pay").buildUpon()
+                            .appendQueryParameter("pa", vpa)
+                            .appendQueryParameter("pn", contract.labourerName)
+                            .appendQueryParameter("am", String.format(Locale.US, "%.2f", amount))
+                            .appendQueryParameter("cu", "INR")
+                            .appendQueryParameter("tn", "Okalla Mitra: ${contract.jobTitle}".take(50))
+                            .build()
+                        try {
+                            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, uri), "Pay with UPI"))
+                        } catch (e: android.content.ActivityNotFoundException) {
+                            Toast.makeText(context, "UPI ಆ್ಯಪ್ ಕಂಡುಬಂದಿಲ್ಲ / No UPI app found", Toast.LENGTH_LONG).show()
+                        }
+                    },
+                    enabled = !isBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                ) { Text("UPI ಮೂಲಕ ಪಾವತಿಸಿ / Pay via UPI") }
+                OutlinedTextField(
+                    value = upiReference,
+                    onValueChange = { upiReference = it.filter { ch -> ch.isLetterOrDigit() }.take(30) },
+                    label = { Text("UPI ಉಲ್ಲೇಖ ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ) / UPI ref no. (optional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedButton(
+                    onClick = { viewModel.markPaid(contract.contractId, Contract.METHOD_UPI, upiReference) },
+                    enabled = !isBusy,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("UPI ಮೂಲಕ ಪಾವತಿಸಿದ್ದೇನೆ / I paid via UPI") }
+            } else if (vpa != null) {
+                Text(
+                    "ಈ ಕಾರ್ಮಿಕರು UPI ID ಸೇರಿಸಿಲ್ಲ / This worker has not added a UPI ID.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+            }
+            OutlinedButton(
+                onClick = { showCashConfirm = true },
+                enabled = !isBusy,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("ನಗದು ನೀಡಿದ್ದೇನೆ / I paid in cash") }
+        }
+
+        Contract.STATUS_PAID -> StatusNote(
+            "ಪಾವತಿ ದಾಖಲಿಸಲಾಗಿದೆ. ಕಾರ್ಮಿಕರ ದೃಢೀಕರಣಕ್ಕಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ / Payment recorded. Waiting for the worker to confirm."
+        )
+
+        Contract.STATUS_COMPLETED -> StatusNote("ಪೂರ್ಣಗೊಂಡಿದೆ / Completed and paid ✓")
+    }
+
+    if (showCashConfirm) {
+        AlertDialog(
+            onDismissRequest = { showCashConfirm = false },
+            title = { Text("ನಗದು ಪಾವತಿ / Cash payment") },
+            text = { Text("${contract.labourerName} ಅವರಿಗೆ ₹${amount.toLong()} ನಗದು ನೀಡಿದ್ದೀರಾ?\nDid you hand ₹${amount.toLong()} in cash to ${contract.labourerName}?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showCashConfirm = false
+                    viewModel.markPaid(contract.contractId, Contract.METHOD_CASH, "")
+                }) { Text("ಹೌದು / Yes") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCashConfirm = false }) { Text("ಇಲ್ಲ / No") }
+            }
+        )
     }
 }

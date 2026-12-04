@@ -23,14 +23,15 @@ class AuthRepositoryImpl @Inject constructor(
         firebaseAuth.signOut()
     }
 
-    override fun verifyOtp(verificationId: String, otpCode: String): Flow<Result<FirebaseUser>> = callbackFlow {
-        val credential = PhoneAuthProvider.getCredential(verificationId, otpCode)
+    override fun verifyOtp(verificationId: String, otpCode: String): Flow<Result<FirebaseUser>> =
+        signInWithCredential(PhoneAuthProvider.getCredential(verificationId, otpCode))
+
+    override fun signInWithCredential(credential: PhoneAuthCredential): Flow<Result<FirebaseUser>> = callbackFlow {
         firebaseAuth.signInWithCredential(credential)
             .addOnCompleteListener { task ->
                 if (task.isSuccessful) {
                     val user = task.result?.user
                     if (user != null) {
-                        Log.d(TAG, "OTP verification successful for UID: ${user.uid}")
                         trySend(Result.success(user))
                     } else {
                         Log.e(TAG, "OTP verification succeeded but FirebaseUser is null")
@@ -51,7 +52,6 @@ class AuthRepositoryImpl @Inject constructor(
         activity: Activity,
         callbacks: PhoneAuthProvider.OnVerificationStateChangedCallbacks
     ) {
-        Log.d(TAG, "Sending OTP to phone number: $phoneNumber")
         val options = PhoneAuthOptions.newBuilder(firebaseAuth)
             .setPhoneNumber(phoneNumber)
             .setTimeout(60L, TimeUnit.SECONDS)

@@ -50,6 +50,7 @@ class LabourerProfileViewModel @Inject constructor(
     val selectedSkills = mutableStateListOf<String>()
     var expectedWage by mutableStateOf("")
     var experience by mutableStateOf("")
+    var upiId by mutableStateOf("")
     var isAvailable by mutableStateOf(true)
     
     // GPS Coordinates
@@ -67,6 +68,7 @@ class LabourerProfileViewModel @Inject constructor(
     var skillsError by mutableStateOf<String?>(null)
     var expectedWageError by mutableStateOf<String?>(null)
     var experienceError by mutableStateOf<String?>(null)
+    var upiIdError by mutableStateOf<String?>(null)
 
     // Available skills preset
     val availableSkills = listOf(
@@ -107,6 +109,7 @@ class LabourerProfileViewModel @Inject constructor(
                         selectedSkills.addAll(profile.skills)
                         expectedWage = profile.expectedWage.toString()
                         experience = profile.experience.toString()
+                        upiId = profile.upiId
                         isAvailable = profile.isAvailable
                         latitude = profile.latitude
                         longitude = profile.longitude
@@ -171,6 +174,7 @@ class LabourerProfileViewModel @Inject constructor(
             skills = selectedSkills.toList(),
             expectedWage = parsedWage,
             experience = parsedExperience,
+            upiId = upiId.trim(),
             isAvailable = isAvailable,
             latitude = latitude,
             longitude = longitude
@@ -257,6 +261,14 @@ class LabourerProfileViewModel @Inject constructor(
             isValid = false
         } else {
             expectedWageError = null
+        }
+
+        // UPI ID is optional, but if given it must look like name@bank
+        if (upiId.isNotBlank() && !Regex("^[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9]{1,64}$").matches(upiId.trim())) {
+            upiIdError = "ಸರಿಯಾದ UPI ID ನಮೂದಿಸಿ (ಉದಾ: name@ybl) / Enter a valid UPI ID (e.g. name@ybl)"
+            isValid = false
+        } else {
+            upiIdError = null
         }
 
         val exp = experience.toIntOrNull()

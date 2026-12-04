@@ -142,6 +142,10 @@ class JobFeedViewModel @Inject constructor(
             jobTitle = job.title,
             farmerName = job.farmerName,
             labourerName = labourerProfile?.name ?: "Labourer",
+            // Phones power the "Call" buttons on both sides (were previously never set).
+            farmerPhone = job.farmerPhone,
+            labourerPhone = labourerProfile?.phone?.takeIf { it.isNotBlank() }
+                ?: authRepository.getCurrentUser()?.phoneNumber.orEmpty(),
             jobDate = job.jobDate,
             status = JobApplication.STATUS_PENDING
         )

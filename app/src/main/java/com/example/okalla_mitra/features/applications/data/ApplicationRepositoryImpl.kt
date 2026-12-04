@@ -5,6 +5,8 @@ import com.example.okalla_mitra.features.applications.data.model.JobApplication
 import com.example.okalla_mitra.features.applications.domain.ApplicationRepository
 import com.example.okalla_mitra.features.notifications.data.model.AppNotification
 import com.example.okalla_mitra.features.notifications.domain.NotificationRepository
+import com.example.okalla_mitra.features.jobs.data.model.Job
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -21,11 +23,16 @@ class ApplicationRepositoryImpl @Inject constructor(
     private val TAG = "ApplicationRepositoryImpl"
 
     override fun applyForJob(application: JobApplication): Flow<Result<Unit>> = callbackFlow {
-        val ref = firestore.collection("applications").document()
+        val ref = firestore.collection("applications")
+            .document(JobApplication.idFor(application.jobId, application.labourerId))
         val appWithId = application.copy(applicationId = ref.id, appliedAt = Date(), updatedAt = Date())
-        Log.d(TAG, "Submitting application: jobId=${application.jobId}, labourerId=${application.labourerId}")
-        
-        ref.set(appWithId)
+
+        firestore.runTransaction { tx ->
+            if (tx.get(ref).exists()) {
+                throw IllegalStateException("ಈಗಾಗಲೇ ಅರ್ಜಿ ಸಲ್ಲಿಸಲಾಗಿದೆ / You have already applied to this job")
+            }
+            tx.set(ref, appWithId)
+        }
             .addOnSuccessListener {
                 // Create notification for farmer: APPLICATION_RECEIVED
                 launch {
@@ -74,8 +81,10 @@ class ApplicationRepositoryImpl @Inject constructor(
 
     override fun getApplicationsForJob(jobId: String): Flow<Result<List<JobApplication>>> = callbackFlow {
         Log.d(TAG, "Listening to applications for job: $jobId")
+        val farmerId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
         val listener = firestore.collection("applications")
             .whereEqualTo("jobId", jobId)
+            .whereEqualTo("farmerId", farmerId) // required so security rules can authorize the query
             .addSnapshotListener { snapshot, exception ->
                 if (exception != null) {
                     Log.e(TAG, "Error listening to applications for job: $jobId", exception)
@@ -134,6 +143,17 @@ class ApplicationRepositoryImpl @Inject constructor(
             val workersNeeded = jobDoc.getLong("workersNeeded") ?: 1L
             val workersApplied = jobDoc.getLong("workersApplied") ?: 0L
 
+            // Guards: only a PENDING application on an OPEN job with free slots can be accepted.
+            if (!appDoc.exists() || !jobDoc.exists()) {
+                throw IllegalStateException("ಅರ್ಜಿ ಅಥವಾ ಕೆಲಸ ಕಂಡುಬಂದಿಲ್ಲ / Application or job no longer exists")
+            }
+            if (appDoc.getString("status") != JobApplication.STATUS_PENDING) {
+                throw IllegalStateException("ಈ ಅರ್ಜಿ ಈಗಾಗಲೇ ನಿರ್ಧರಿಸಲಾಗಿದೆ / This application was already handled")
+            }
+            if (jobDoc.getString("status") != Job.STATUS_OPEN || workersApplied >= workersNeeded) {
+                throw IllegalStateException("ಈ ಕೆಲಸ ಈಗಾಗಲೇ ಭರ್ತಿಯಾಗಿದೆ / This job is already filled")
+            }
+
             // 1. Update application status to ACCEPTED
             transaction.update(appRef, mapOf(
                 "status" to JobApplication.STATUS_ACCEPTED,
@@ -147,13 +167,15 @@ class ApplicationRepositoryImpl @Inject constructor(
             // 3. If accepted worker count reaches workersNeeded, set status to FILLED
             val jobFilled = newApplied >= workersNeeded
             if (jobFilled) {
-                transaction.update(jobRef, "status", "FILLED")
+                transaction.update(jobRef, "status", Job.STATUS_FILLED)
             }
 
             // 4. Create Contract document automatically
             val agreedWage = jobDoc.getDouble("wagePerDay") ?: 0.0
+            val durationDays = (jobDoc.getLong("durationDays") ?: 1L).toInt().coerceAtLeast(1)
             val jobDate = appDoc.getDate("jobDate")
-            val contractRef = firestore.collection("contracts").document()
+            // Contract id == application id, so one acceptance can never create two contracts.
+            val contractRef = firestore.collection("contracts").document(applicationId)
             val contract = com.example.okalla_mitra.features.contracts.data.model.Contract(
                 contractId = contractRef.id,
                 jobId = jobId,
@@ -163,6 +185,8 @@ class ApplicationRepositoryImpl @Inject constructor(
                 farmerName = farmerName,
                 labourerName = labourerName,
                 agreedWage = agreedWage,
+                durationDays = durationDays,
+                totalAmount = agreedWage * durationDays,
                 jobDate = jobDate,
                 contractStatus = com.example.okalla_mitra.features.contracts.data.model.Contract.STATUS_ACTIVE,
                 createdAt = Date(),
@@ -239,6 +263,12 @@ class ApplicationRepositoryImpl @Inject constructor(
                 val farmerId = doc.getString("farmerId") ?: ""
                 val farmerName = doc.getString("farmerName") ?: ""
                 val jobTitle = doc.getString("jobTitle") ?: ""
+
+                if (doc.getString("status") != JobApplication.STATUS_PENDING) {
+                    trySend(Result.failure(IllegalStateException("ಈ ಅರ್ಜಿ ಈಗಾಗಲೇ ನಿರ್ಧರಿಸಲಾಗಿದೆ / This application was already handled")))
+                    close()
+                    return@addOnSuccessListener
+                }
 
                 firestore.collection("applications").document(applicationId)
                     .update("status", JobApplication.STATUS_REJECTED, "updatedAt", Date())

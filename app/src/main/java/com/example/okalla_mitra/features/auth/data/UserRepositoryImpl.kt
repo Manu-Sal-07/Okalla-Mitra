@@ -23,7 +23,6 @@ class UserRepositoryImpl @Inject constructor(
             .addOnSuccessListener { document ->
                 if (document != null && document.exists()) {
                     val profile = document.toObject(UserProfile::class.java)
-                    Log.d(TAG, "User profile found: $profile")
                     trySend(Result.success(profile))
                 } else {
                     Log.d(TAG, "No user profile found for UID: $uid")
@@ -42,10 +41,11 @@ class UserRepositoryImpl @Inject constructor(
     override fun createUserProfile(profile: UserProfile): Flow<Result<Unit>> = callbackFlow {
         val collectionPath = "users"
         val docId = profile.uid
-        Log.d(TAG, "STEP 1 - Attempting write to path: $collectionPath/$docId")
-        Log.d(TAG, "STEP 1 PAYLOAD: $profile")
-        firestore.collection(collectionPath).document(docId)
-            .set(profile)
+        val docRef = firestore.collection(collectionPath).document(docId)
+        // Transactional create-if-absent: never clobber an existing user (role, profileCompleted, fcmToken).
+        firestore.runTransaction { tx ->
+            if (!tx.get(docRef).exists()) tx.set(docRef, profile)
+        }
             .addOnSuccessListener {
                 Log.d(TAG, "STEP 1 SUCCESS: path=$collectionPath/$docId")
                 trySend(Result.success(Unit))

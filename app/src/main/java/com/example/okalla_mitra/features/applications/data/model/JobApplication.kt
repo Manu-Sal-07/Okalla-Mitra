@@ -18,6 +18,9 @@ data class JobApplication(
     val updatedAt: Date? = null
 ) {
     companion object {
+        /** One application per labourer per job: deterministic id makes duplicates impossible. */
+        fun idFor(jobId: String, labourerId: String) = "${jobId}_${labourerId}"
+
         const val STATUS_PENDING = "PENDING"
         const val STATUS_ACCEPTED = "ACCEPTED"
         const val STATUS_REJECTED = "REJECTED"

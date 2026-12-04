@@ -114,7 +114,12 @@ class ContractRepositoryImpl @Inject constructor(
                 throw Exception("Contract does not exist")
             }
             
-            val agreedWage = snapshot.getDouble("agreedWage") ?: 0.0
+            val contract = snapshot.toObject(Contract::class.java)
+                ?: throw IllegalStateException("Contract does not exist")
+            if (contract.contractStatus != Contract.STATUS_COMPLETION_REQUESTED) {
+                throw IllegalStateException("ಕಾರ್ಮಿಕರು ಇನ್ನೂ ಕೆಲಸ ಮುಗಿಸಿಲ್ಲ / The worker hasn't requested completion")
+            }
+            val amountDue = contract.payableAmount()
             val farmerId = snapshot.getString("farmerId") ?: ""
             val labourerId = snapshot.getString("labourerId") ?: ""
             val jobId = snapshot.getString("jobId") ?: ""
@@ -123,20 +128,21 @@ class ContractRepositoryImpl @Inject constructor(
             transaction.update(contractRef, mapOf(
                 "contractStatus" to Contract.STATUS_PAYMENT_PENDING,
                 "farmerApproved" to true,
-                "paymentStatus" to Payment.STATUS_PENDING,
+                "paymentStatus" to Contract.PAYMENT_PENDING,
                 "farmerApprovedAt" to Date(),
                 "updatedAt" to Date()
             ))
             
             // Atomically initialize Payment doc
-            val paymentRef = firestore.collection("payments").document()
+            // Payment id == contract id: one ledger entry per contract.
+            val paymentRef = firestore.collection("payments").document(contractId)
             val payment = Payment(
                 paymentId = paymentRef.id,
                 contractId = contractId,
                 jobId = jobId,
                 farmerId = farmerId,
                 labourerId = labourerId,
-                amount = agreedWage,
+                amount = amountDue,
                 paymentStatus = Payment.STATUS_PENDING,
                 createdAt = Date()
             )
@@ -144,7 +150,6 @@ class ContractRepositoryImpl @Inject constructor(
             Log.d(TAG, "Atomically created payment record: ${paymentRef.id} for contract: $contractId")
         }
         .addOnSuccessListener {
-            Log.d("RazorpayCheckout", "PAYMENT_STEP_2 = Payment document created")
             trySend(Result.success(Unit))
             close()
         }
@@ -177,117 +182,88 @@ class ContractRepositoryImpl @Inject constructor(
         awaitClose()
     }
 
-    override fun completePaymentAndContract(contractId: String, transactionId: String): Flow<Result<Unit>> = callbackFlow {
-        Log.d(TAG, "Completing payment and contract: contractId=$contractId")
-        firestore.collection("payments")
-            .whereEqualTo("contractId", contractId)
-            .whereEqualTo("paymentStatus", Payment.STATUS_PENDING)
-            .get()
-            .addOnSuccessListener { querySnapshot ->
-                val paymentDoc = querySnapshot.documents.firstOrNull()
-                if (paymentDoc == null) {
-                    trySend(Result.failure(Exception("No pending payment found for contract $contractId")))
-                    close()
-                    return@addOnSuccessListener
-                }
-                val paymentId = paymentDoc.id
-                val contractRef = firestore.collection(COLLECTION).document(contractId)
-                val paymentRef = firestore.collection("payments").document(paymentId)
-                
-                firestore.runTransaction { transaction ->
-                    // 1. Update Payment status to SUCCESS
-                    transaction.update(paymentRef, mapOf(
-                        "paymentStatus" to Payment.STATUS_SUCCESS,
-                        "razorpayPaymentId" to transactionId,
-                        "transactionId" to transactionId,
-                        "paidAt" to Date()
-                    ))
-                    
-                    // 2. Transition Contract to PAID then COMPLETED
-                    transaction.update(contractRef, mapOf(
-                        "paymentStatus" to "PAID",
-                        "contractStatus" to Contract.STATUS_PAID,
-                        "razorpayPaymentId" to transactionId,
-                        "transactionId" to transactionId,
-                        "paidAt" to Date(),
-                        "updatedAt" to Date()
-                    ))
-                    
-                    // Set directly to COMPLETED to link work completion with payment confirmation
-                    transaction.update(contractRef, "contractStatus", Contract.STATUS_COMPLETED)
-                }
-                .addOnSuccessListener {
-                    Log.d("RazorpayCheckout", "PAYMENT_STEP_6 = Firestore Updated (Payment Success & Contract Completed)")
-                    trySend(Result.success(Unit))
-                    close()
-                }
-                .addOnFailureListener {
-                    Log.e(TAG, "Failed transaction to complete payment & contract", it)
-                    trySend(Result.failure(it))
-                    close()
-                }
+    override fun markPaid(contractId: String, method: String, reference: String): Flow<Result<Unit>> = callbackFlow {
+        val contractRef = firestore.collection(COLLECTION).document(contractId)
+        val paymentRef = firestore.collection("payments").document(contractId)
+        firestore.runTransaction { tx ->
+            val contract = tx.get(contractRef).toObject(Contract::class.java)
+                ?: throw IllegalStateException("Contract does not exist")
+            if (contract.contractStatus != Contract.STATUS_PAYMENT_PENDING) {
+                throw IllegalStateException("ಪಾವತಿ ಈಗ ಸಾಧ್ಯವಿಲ್ಲ / Payment can't be recorded in the current state")
             }
+            val now = Date()
+            tx.update(contractRef, mapOf(
+                "contractStatus" to Contract.STATUS_PAID,
+                "paymentStatus" to Contract.PAYMENT_MARKED_PAID,
+                "paymentMethod" to method,
+                "transactionId" to reference,
+                "paidAt" to now,
+                "updatedAt" to now
+            ))
+            tx.set(paymentRef, mapOf(
+                "paymentStatus" to Contract.PAYMENT_MARKED_PAID,
+                "paymentMethod" to method,
+                "transactionId" to reference,
+                "paidAt" to now
+            ), com.google.firebase.firestore.SetOptions.merge())
+        }
+            .addOnSuccessListener { trySend(Result.success(Unit)); close() }
             .addOnFailureListener {
-                Log.e(TAG, "Failed to query pending payment for contract: $contractId", it)
-                trySend(Result.failure(it))
-                close()
+                Log.e(TAG, "markPaid failed for $contractId", it)
+                trySend(Result.failure(it)); close()
             }
         awaitClose()
     }
 
-    override fun failPayment(contractId: String, failureReason: String): Flow<Result<Unit>> = callbackFlow {
-        Log.d(TAG, "Recording failed payment for contract: $contractId, reason: $failureReason")
-        firestore.collection("payments")
-            .whereEqualTo("contractId", contractId)
-            .whereEqualTo("paymentStatus", Payment.STATUS_PENDING)
-            .get()
-            .addOnSuccessListener { querySnapshot ->
-                val paymentDoc = querySnapshot.documents.firstOrNull()
-                val contractRef = firestore.collection(COLLECTION).document(contractId)
-                
-                if (paymentDoc == null) {
-                    contractRef.update(mapOf(
-                        "paymentStatus" to "FAILED",
-                        "updatedAt" to Date()
-                    ))
-                    .addOnSuccessListener {
-                        Log.d("RazorpayCheckout", "PAYMENT_STEP_6 = Firestore Updated (Payment Failure Recorded)")
-                        trySend(Result.success(Unit))
-                        close()
-                    }
-                    .addOnFailureListener {
-                        trySend(Result.failure(it))
-                        close()
-                    }
-                    return@addOnSuccessListener
-                }
-                
-                val paymentId = paymentDoc.id
-                val paymentRef = firestore.collection("payments").document(paymentId)
-                
-                firestore.runTransaction { transaction ->
-                    transaction.update(paymentRef, mapOf(
-                        "paymentStatus" to Payment.STATUS_FAILED,
-                        "failureReason" to failureReason
-                    ))
-                    transaction.update(contractRef, mapOf(
-                        "paymentStatus" to "FAILED",
-                        "updatedAt" to Date()
-                    ))
-                }
-                .addOnSuccessListener {
-                    Log.d("RazorpayCheckout", "PAYMENT_STEP_6 = Firestore Updated (Payment Failure Recorded)")
-                    trySend(Result.success(Unit))
-                    close()
-                }
-                .addOnFailureListener {
-                    trySend(Result.failure(it))
-                    close()
-                }
+    override fun confirmPaymentReceived(contractId: String): Flow<Result<Unit>> = callbackFlow {
+        val contractRef = firestore.collection(COLLECTION).document(contractId)
+        val paymentRef = firestore.collection("payments").document(contractId)
+        firestore.runTransaction { tx ->
+            val contract = tx.get(contractRef).toObject(Contract::class.java)
+                ?: throw IllegalStateException("Contract does not exist")
+            if (contract.contractStatus != Contract.STATUS_PAID) {
+                throw IllegalStateException("ಪಾವತಿ ಇನ್ನೂ ದಾಖಲಾಗಿಲ್ಲ / The farmer hasn't recorded a payment yet")
             }
+            val now = Date()
+            tx.update(contractRef, mapOf(
+                "contractStatus" to Contract.STATUS_COMPLETED,
+                "paymentStatus" to Contract.PAYMENT_CONFIRMED,
+                "labourerConfirmedCompleted" to true,
+                "paymentConfirmedAt" to now,
+                "updatedAt" to now
+            ))
+            tx.set(paymentRef, mapOf("paymentStatus" to Contract.PAYMENT_CONFIRMED),
+                com.google.firebase.firestore.SetOptions.merge())
+        }
+            .addOnSuccessListener { trySend(Result.success(Unit)); close() }
             .addOnFailureListener {
-                trySend(Result.failure(it))
-                close()
+                Log.e(TAG, "confirmPaymentReceived failed for $contractId", it)
+                trySend(Result.failure(it)); close()
+            }
+        awaitClose()
+    }
+
+    override fun disputePayment(contractId: String): Flow<Result<Unit>> = callbackFlow {
+        val contractRef = firestore.collection(COLLECTION).document(contractId)
+        val paymentRef = firestore.collection("payments").document(contractId)
+        firestore.runTransaction { tx ->
+            val contract = tx.get(contractRef).toObject(Contract::class.java)
+                ?: throw IllegalStateException("Contract does not exist")
+            if (contract.contractStatus != Contract.STATUS_PAID) {
+                throw IllegalStateException("Nothing to dispute")
+            }
+            tx.update(contractRef, mapOf(
+                "contractStatus" to Contract.STATUS_PAYMENT_PENDING,
+                "paymentStatus" to Contract.PAYMENT_DISPUTED,
+                "updatedAt" to Date()
+            ))
+            tx.set(paymentRef, mapOf("paymentStatus" to Contract.PAYMENT_DISPUTED),
+                com.google.firebase.firestore.SetOptions.merge())
+        }
+            .addOnSuccessListener { trySend(Result.success(Unit)); close() }
+            .addOnFailureListener {
+                Log.e(TAG, "disputePayment failed for $contractId", it)
+                trySend(Result.failure(it)); close()
             }
         awaitClose()
     }

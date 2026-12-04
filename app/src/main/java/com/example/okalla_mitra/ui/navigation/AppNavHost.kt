@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Agriculture
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,7 +60,51 @@ fun AppNavHost(
     val authViewModel: AuthViewModel = hiltViewModel()
     val authState by authViewModel.authState.collectAsState()
     val profileSaveState by authViewModel.profileSaveState.collectAsState()
+    val sessionError by authViewModel.sessionError.collectAsState()
     val context = LocalContext.current
+
+    // Single place that decides where a freshly signed-in user goes (manual OTP or auto-verification).
+    fun routeAfterSignIn(success: AuthState.Success) {
+        val route = when {
+            success.isNewUser -> Screen.RoleSelection.route
+            success.profileCompleted -> Screen.Dashboard.route
+            success.role.lowercase() == "farmer" -> Screen.FarmerProfileInput.route
+            else -> Screen.LabourerProfileInput.route
+        }
+        navController.navigate(route) {
+            popUpTo(Screen.Login.route) { inclusive = true }
+        }
+    }
+
+    val routeToSession: () -> Unit = {
+        authViewModel.checkSessionAndRoute(
+            onNavigateToDashboard = {
+                navController.navigate(Screen.Dashboard.route) {
+                    popUpTo(Screen.Splash.route) { inclusive = true }
+                }
+            },
+            onNavigateToRoleSelection = {
+                navController.navigate(Screen.RoleSelection.route) {
+                    popUpTo(Screen.Splash.route) { inclusive = true }
+                }
+            },
+            onNavigateToFarmerProfile = {
+                navController.navigate(Screen.FarmerProfileInput.route) {
+                    popUpTo(Screen.Splash.route) { inclusive = true }
+                }
+            },
+            onNavigateToLabourerProfile = {
+                navController.navigate(Screen.LabourerProfileInput.route) {
+                    popUpTo(Screen.Splash.route) { inclusive = true }
+                }
+            },
+            onNavigateToLogin = {
+                navController.navigate(Screen.Login.route) {
+                    popUpTo(Screen.Splash.route) { inclusive = true }
+                }
+            }
+        )
+    }
 
     NavHost(
         navController = navController,
@@ -88,39 +133,18 @@ fun AppNavHost(
                         )
                     }
                     Spacer(modifier = Modifier.height(24.dp))
-                    CircularProgressIndicator(color = PrimaryGreen)
+                    val err = sessionError
+                    if (err == null) {
+                        CircularProgressIndicator(color = PrimaryGreen)
+                    } else {
+                        Text(text = err, color = MaterialTheme.colorScheme.error)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Button(onClick = routeToSession) { Text("ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ / Retry") }
+                    }
                 }
             }
 
-            LaunchedEffect(Unit) {
-                authViewModel.checkSessionAndRoute(
-                    onNavigateToDashboard = {
-                        navController.navigate(Screen.Dashboard.route) {
-                            popUpTo(Screen.Splash.route) { inclusive = true }
-                        }
-                    },
-                    onNavigateToRoleSelection = {
-                        navController.navigate(Screen.RoleSelection.route) {
-                            popUpTo(Screen.Splash.route) { inclusive = true }
-                        }
-                    },
-                    onNavigateToFarmerProfile = {
-                        navController.navigate(Screen.FarmerProfileInput.route) {
-                            popUpTo(Screen.Splash.route) { inclusive = true }
-                        }
-                    },
-                    onNavigateToLabourerProfile = {
-                        navController.navigate(Screen.LabourerProfileInput.route) {
-                            popUpTo(Screen.Splash.route) { inclusive = true }
-                        }
-                    },
-                    onNavigateToLogin = {
-                        navController.navigate(Screen.Login.route) {
-                            popUpTo(Screen.Splash.route) { inclusive = true }
-                        }
-                    }
-                )
-            }
+            LaunchedEffect(Unit) { routeToSession() }
         }
 
         composable(Screen.Login.route) {
@@ -136,6 +160,10 @@ fun AppNavHost(
                     navController.navigate(Screen.Otp.createRoute(phone))
                 }
             )
+            // Auto-verification can sign the user in before they ever reach the OTP screen.
+            LaunchedEffect(authState) {
+                (authState as? AuthState.Success)?.let { routeAfterSignIn(it) }
+            }
         }
 
         composable(
@@ -156,41 +184,13 @@ fun AppNavHost(
                     }
                 },
                 onNavigateBack = { navController.popBackStack() },
-                onNavigateToRoleSelection = {
-                    navController.navigate(Screen.RoleSelection.route) {
-                        popUpTo(Screen.Login.route) { inclusive = true }
-                    }
-                },
-                onNavigateToDashboard = {
-                    navController.navigate(Screen.Dashboard.route) {
-                        popUpTo(Screen.Login.route) { inclusive = true }
-                    }
-                }
+                // Routing after success is handled once, below, by routeAfterSignIn().
+                onNavigateToRoleSelection = {},
+                onNavigateToDashboard = {}
             )
 
-            // Direct routing reaction if verification succeeds but user exists and is incomplete/complete
             LaunchedEffect(authState) {
-                if (authState is AuthState.Success) {
-                    val successState = authState as AuthState.Success
-                    if (successState.isNewUser) {
-                        navController.navigate(Screen.RoleSelection.route) {
-                            popUpTo(Screen.Login.route) { inclusive = true }
-                        }
-                    } else if (successState.profileCompleted) {
-                        navController.navigate(Screen.Dashboard.route) {
-                            popUpTo(Screen.Login.route) { inclusive = true }
-                        }
-                    } else {
-                        val route = if (successState.role.lowercase() == "farmer") {
-                            Screen.FarmerProfileInput.route
-                        } else {
-                            Screen.LabourerProfileInput.route
-                        }
-                        navController.navigate(route) {
-                            popUpTo(Screen.Login.route) { inclusive = true }
-                        }
-                    }
-                }
+                (authState as? AuthState.Success)?.let { routeAfterSignIn(it) }
             }
         }
 

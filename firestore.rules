@@ -1,93 +1,190 @@
 rules_version = '2';
+
+// Okalla Mitra security rules (v0.2).
+// Principle: clients may only make the state transitions the app's UI offers, only
+// on documents they are a party to, and may never change money fields after creation.
+// Tests: see firestore-tests/ (run against the emulator before every deploy).
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper functions
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-    
-    function isOwner(uid) {
-      return isAuthenticated() && request.auth.uid == uid;
+    // ---------- helpers ----------
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function userDoc() { return get(/databases/$(database)/documents/users/$(uid())).data; }
+    function hasRole(role) { return signedIn() && userDoc().role == role; }
+
+    // Fields changed by this write.
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function onlyChanges(keys) { return changed().hasOnly(keys); }
+    function unchanged(keys) { return !changed().hasAny(keys); }
+
+    function before() { return resource.data; }
+    function after() { return request.resource.data; }
+
+    // ---------- users ----------
+    // Private: only the owner reads their own doc (phone, FCM token live here).
+    match /users/{userId} {
+      allow read: if signedIn() && userId == uid();
+      allow create: if signedIn() && userId == uid()
+                    && after().uid == uid()
+                    && after().role in ['farmer', 'labourer']
+                    && after().profileCompleted == false
+                    && !('verificationStatus' in after());
+      // Role is fixed after sign-up; verification is admin-only.
+      allow update: if signedIn() && userId == uid()
+                    && unchanged(['uid', 'role', 'verificationStatus', 'createdAt']);
+      allow delete: if false;
     }
 
-    function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    // ---------- public profiles ----------
+    // TODO(privacy): move phone numbers to a private sub-doc revealed only after acceptance.
+    match /farmers/{userId} {
+      allow read: if signedIn();
+      allow write: if signedIn() && userId == uid() && hasRole('farmer')
+                   && request.resource.data.uid == uid();
+    }
+    match /labourers/{userId} {
+      allow read: if signedIn();
+      allow write: if signedIn() && userId == uid() && hasRole('labourer')
+                   && request.resource.data.uid == uid();
     }
 
-    function hasRole(role) {
-      return isAuthenticated() && getUserData().role == role;
-    }
-
-    // --- Users Collection ---
-    match /users/{uid} {
-      allow read: if isAuthenticated();
-      // Users can only write their own user document. 
-      allow create: if isAuthenticated() && isOwner(uid);
-      // Users can update their profile (including role during onboarding), but cannot update verificationStatus
-      allow update: if isAuthenticated() && isOwner(uid) 
-                    && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['verificationStatus']));
-    }
-
-    // --- Farmer Profile ---
-    match /farmers/{uid} {
-      allow read: if isAuthenticated();
-      allow write: if isOwner(uid) && hasRole('farmer');
-    }
-
-    // --- Labourer Profile ---
-    match /labourers/{uid} {
-      allow read: if isAuthenticated();
-      allow write: if isOwner(uid) && hasRole('labourer');
-    }
-
-    // --- Jobs Collection ---
+    // ---------- jobs ----------
     match /jobs/{jobId} {
-      allow read: if isAuthenticated();
-      // Only registered farmers can create jobs
-      allow create: if isAuthenticated() && hasRole('farmer') 
-                    && request.resource.data.farmerId == request.auth.uid;
-      // Only the owning farmer can edit their job posting
-      allow update: if isAuthenticated() && resource.data.farmerId == request.auth.uid;
-      allow delete: if false; // Soft-delete only via 'status' field update
+      allow read: if signedIn();
+      allow create: if hasRole('farmer')
+                    && after().farmerId == uid()
+                    && after().status == 'OPEN'
+                    && after().workersApplied == 0
+                    && after().workersNeeded is int && after().workersNeeded > 0 && after().workersNeeded <= 500
+                    && after().wagePerDay is number && after().wagePerDay > 0 && after().wagePerDay <= 10000;
+      // Only the owning farmer edits; ownership and wage can't be changed after posting.
+      allow update: if signedIn() && before().farmerId == uid()
+                    && unchanged(['farmerId', 'wagePerDay', 'createdAt'])
+                    && after().workersApplied <= after().workersNeeded;
+      // Hard delete only while nobody has been hired; otherwise cancel via status.
+      allow delete: if signedIn() && before().farmerId == uid() && before().workersApplied == 0;
     }
 
-    // --- Applications Collection ---
+    // ---------- applications ----------
+    // Doc id is "<jobId>_<labourerId>", so each labourer can apply to a job once.
     match /applications/{applicationId} {
-      allow read: if isAuthenticated() && 
-        (resource.data.labourerId == request.auth.uid || resource.data.farmerId == request.auth.uid);
-      
-      // Labourers can create applications
-      allow create: if isAuthenticated() && hasRole('labourer') 
-                    && request.resource.data.labourerId == request.auth.uid;
-      
-      // Farmers can accept/reject; Labourers can withdraw
-      allow update: if isAuthenticated() && (
-        (resource.data.farmerId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])) ||
-        (resource.data.labourerId == request.auth.uid && request.resource.data.status == 'WITHDRAWN')
+      // resource == null lets the create-if-absent transaction check for a duplicate.
+      allow read: if signedIn() && (resource == null
+                    || before().labourerId == uid() || before().farmerId == uid());
+
+      allow create: if hasRole('labourer')
+                    && after().labourerId == uid()
+                    && applicationId == after().jobId + '_' + uid()
+                    && after().status == 'PENDING'
+                    && get(/databases/$(database)/documents/jobs/$(after().jobId)).data.status == 'OPEN'
+                    && get(/databases/$(database)/documents/jobs/$(after().jobId)).data.farmerId == after().farmerId
+                    && after().farmerId != uid();
+
+      allow update: if signedIn() && onlyChanges(['status', 'updatedAt']) && (
+        // Farmer decides a pending application.
+        (before().farmerId == uid() && before().status == 'PENDING'
+          && after().status in ['ACCEPTED', 'REJECTED'])
+        ||
+        // Labourer withdraws while still pending.
+        (before().labourerId == uid() && before().status == 'PENDING'
+          && after().status == 'WITHDRAWN')
       );
+      allow delete: if false;
     }
 
-    // --- Notifications Collection ---
+    // ---------- contracts ----------
+    // Doc id == application id. Created by the farmer in the same transaction that accepts.
+    match /contracts/{contractId} {
+      function app() {
+        return getAfter(/databases/$(database)/documents/applications/$(contractId)).data;
+      }
+      function isFarmer() { return before().farmerId == uid(); }
+      function isLabourer() { return before().labourerId == uid(); }
+      function moves(from, to) {
+        return before().contractStatus == from && after().contractStatus == to;
+      }
+      // Money and parties are frozen once the contract exists.
+      function frozen() {
+        return unchanged(['contractId', 'jobId', 'farmerId', 'labourerId',
+                          'agreedWage', 'durationDays', 'totalAmount', 'createdAt']);
+      }
+
+      allow read: if signedIn() && (resource == null
+                    || before().farmerId == uid() || before().labourerId == uid());
+
+      allow create: if signedIn()
+                    && after().farmerId == uid()
+                    && after().contractId == contractId
+                    && after().contractStatus == 'ACTIVE'
+                    && app().status == 'ACCEPTED'
+                    && app().farmerId == uid()
+                    && app().labourerId == after().labourerId;
+
+      allow update: if signedIn() && frozen() && (
+        // Labourer: request completion / confirm money received / say it didn't arrive.
+        (isLabourer() && moves('ACTIVE', 'COMPLETION_REQUESTED'))
+        || (isLabourer() && moves('PAID', 'COMPLETED') && after().paymentStatus == 'CONFIRMED')
+        || (isLabourer() && moves('PAID', 'PAYMENT_PENDING') && after().paymentStatus == 'DISPUTED')
+        // Farmer: approve or reject completion / record a direct UPI or cash payment.
+        || (isFarmer() && moves('COMPLETION_REQUESTED', 'PAYMENT_PENDING'))
+        || (isFarmer() && moves('COMPLETION_REQUESTED', 'ACTIVE'))
+        || (isFarmer() && moves('PAYMENT_PENDING', 'PAID')
+              && after().paymentStatus == 'MARKED_PAID'
+              && after().paymentMethod in ['UPI', 'CASH'])
+      );
+      allow delete: if false;
+    }
+
+    // ---------- payments (ledger; doc id == contract id) ----------
+    match /payments/{paymentId} {
+      function contract() {
+        return getAfter(/databases/$(database)/documents/contracts/$(paymentId)).data;
+      }
+      allow read: if signedIn() && (resource == null
+                    || before().farmerId == uid() || before().labourerId == uid());
+      allow create: if signedIn()
+                    && after().farmerId == uid()
+                    && after().contractId == paymentId
+                    && contract().farmerId == uid()
+                    && contract().contractStatus == 'PAYMENT_PENDING'
+                    && (contract().totalAmount == 0 || after().amount == contract().totalAmount);
+      // Status follows the contract; the amount and parties never change.
+      allow update: if signedIn()
+                    && (before().farmerId == uid() || before().labourerId == uid())
+                    && onlyChanges(['paymentStatus', 'paymentMethod', 'transactionId', 'paidAt'])
+                    && after().paymentStatus == contract().paymentStatus;
+      allow delete: if false;
+    }
+
+    // ---------- notifications ----------
     match /notifications/{notificationId} {
-      allow read: if isAuthenticated() && resource.data.recipientId == request.auth.uid;
-      allow write: if false; // Written only via Firebase Cloud Functions (System triggers)
+      allow read: if signedIn() && before().recipientId == uid();
+      // Interim: clients write notifications for the other party.
+      // TODO(cloud-functions): move creation server-side and set this to false.
+      allow create: if signedIn()
+                    && after().senderId == uid()
+                    && after().read == false
+                    && after().title is string && after().title.size() < 200
+                    && after().message is string && after().message.size() < 1000;
+      allow update: if signedIn() && before().recipientId == uid() && onlyChanges(['read']);
+      allow delete: if false;
     }
 
-    // --- Reviews Collection ---
+    // ---------- reviews (UI not built yet) ----------
     match /reviews/{reviewId} {
-      allow read: if isAuthenticated();
-      // Cannot review yourself; must be part of the job transaction
-      allow create: if isAuthenticated() 
-                    && request.resource.data.reviewerId == request.auth.uid 
-                    && request.resource.data.reviewerId != request.resource.data.targetId;
+      allow read: if signedIn();
+      allow create: if signedIn()
+                    && after().reviewerId == uid()
+                    && after().reviewerId != after().targetId
+                    && after().rating is int && after().rating >= 1 && after().rating <= 5;
       allow update, delete: if false;
     }
 
-    // --- Analytics Collection ---
+    // ---------- analytics (system only) ----------
     match /analytics/{metricId} {
-      allow read: if isAuthenticated(); // Ready for dashboard
-      allow write: if false; // System generated counters only
+      allow read: if signedIn();
+      allow write: if false;
     }
   }
 }

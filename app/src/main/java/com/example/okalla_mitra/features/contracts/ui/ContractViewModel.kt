@@ -7,12 +7,16 @@ import com.example.okalla_mitra.features.auth.domain.AuthRepository
 import com.example.okalla_mitra.features.auth.domain.UserRepository
 import com.example.okalla_mitra.features.contracts.data.model.Contract
 import com.example.okalla_mitra.features.contracts.domain.ContractRepository
-import com.example.okalla_mitra.features.payments.data.PaymentEvent
-import com.example.okalla_mitra.features.payments.data.PaymentResultListenerBus
+import com.example.okalla_mitra.features.profile.domain.LabourerRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -28,7 +32,7 @@ class ContractViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository,
     private val contractRepository: ContractRepository,
-    private val paymentBus: PaymentResultListenerBus
+    private val labourerRepository: LabourerRepository
 ) : ViewModel() {
 
     private val TAG = "ContractViewModel"
@@ -36,35 +40,16 @@ class ContractViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<ContractUiState>(ContractUiState.Loading)
     val uiState: StateFlow<ContractUiState> = _uiState.asStateFlow()
 
-    private var activeContractId: String? = null
+    /** One-shot user-facing messages (success/failure of actions), shown as a snackbar. */
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
+
+    /** Contract id currently being acted on, so the UI can disable its buttons. */
+    private val _busyContractId = MutableStateFlow<String?>(null)
+    val busyContractId: StateFlow<String?> = _busyContractId.asStateFlow()
 
     init {
         loadContracts()
-        observePaymentResults()
-    }
-
-    private fun observePaymentResults() {
-        viewModelScope.launch {
-            paymentBus.paymentResult.collect { event ->
-                val contractId = activeContractId ?: return@collect
-                when (event) {
-                    is PaymentEvent.Success -> {
-                        Log.d(TAG, "Payment success event received for contract: $contractId, txId=${event.razorpayPaymentId}")
-                        completePaymentAndContract(contractId, event.razorpayPaymentId)
-                        activeContractId = null
-                    }
-                    is PaymentEvent.Error -> {
-                        Log.e(TAG, "Payment error event received for contract: $contractId, error=${event.description}")
-                        failPayment(contractId, event.description)
-                        activeContractId = null
-                    }
-                }
-            }
-        }
-    }
-
-    fun setActivePaymentContract(contractId: String) {
-        activeContractId = contractId
     }
 
     fun loadContracts() {
@@ -73,11 +58,10 @@ class ContractViewModel @Inject constructor(
         viewModelScope.launch {
             userRepository.getUserProfile(uid).collect { result ->
                 result.onSuccess { profile ->
-                    val isFarmer = profile?.role?.lowercase() == "farmer"
-                    if (isFarmer) {
-                        loadFarmerContracts(uid)
+                    if (profile?.role?.lowercase() == "farmer") {
+                        observe(contractRepository.getContractsForFarmer(uid))
                     } else {
-                        loadLabourerContracts(uid)
+                        observe(contractRepository.getContractsForLabourer(uid))
                     }
                 }
                 result.onFailure { error ->
@@ -88,104 +72,60 @@ class ContractViewModel @Inject constructor(
         }
     }
 
-    private fun loadFarmerContracts(farmerId: String) {
+    private fun observe(source: Flow<Result<List<Contract>>>) {
         viewModelScope.launch {
-            contractRepository.getContractsForFarmer(farmerId).collect { result ->
+            source.collect { result ->
                 result.onSuccess { list ->
-                    if (list.isEmpty()) {
-                        _uiState.value = ContractUiState.Empty
-                    } else {
-                        _uiState.value = ContractUiState.Success(list)
-                    }
+                    _uiState.value = if (list.isEmpty()) ContractUiState.Empty
+                    else ContractUiState.Success(list.sortedByDescending { it.updatedAt ?: it.createdAt })
                 }
                 result.onFailure { error ->
-                    Log.e(TAG, "Failed to load farmer contracts", error)
+                    Log.e(TAG, "Failed to load contracts", error)
                     _uiState.value = ContractUiState.Error(error.message ?: "Unknown error")
                 }
             }
         }
     }
 
-    private fun loadLabourerContracts(labourerId: String) {
+    private fun runAction(contractId: String, successMsg: String, action: () -> Flow<Result<Unit>>) {
+        if (_busyContractId.value != null) return
+        _busyContractId.value = contractId
         viewModelScope.launch {
-            contractRepository.getContractsForLabourer(labourerId).collect { result ->
-                result.onSuccess { list ->
-                    if (list.isEmpty()) {
-                        _uiState.value = ContractUiState.Empty
-                    } else {
-                        _uiState.value = ContractUiState.Success(list)
-                    }
-                }
-                result.onFailure { error ->
-                    Log.e(TAG, "Failed to load labourer contracts", error)
-                    _uiState.value = ContractUiState.Error(error.message ?: "Unknown error")
-                }
+            val result = action().first()
+            _busyContractId.value = null
+            result.onSuccess { _messages.tryEmit(successMsg) }
+            result.onFailure { error ->
+                Log.e(TAG, "Contract action failed for $contractId", error)
+                _messages.tryEmit(error.message ?: "ಏನೋ ತಪ್ಪಾಗಿದೆ / Something went wrong. Please try again.")
             }
         }
     }
 
-    fun requestCompletion(contractId: String) {
-        viewModelScope.launch {
-            contractRepository.requestCompletion(contractId).collect { result ->
-                result.onSuccess {
-                    Log.d(TAG, "Completion request successful for $contractId")
-                }
-                result.onFailure { error ->
-                    Log.e(TAG, "Completion request failed for $contractId", error)
-                }
-            }
-        }
-    }
+    fun requestCompletion(contractId: String) = runAction(
+        contractId, "ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ / Completion request sent"
+    ) { contractRepository.requestCompletion(contractId) }
 
-    fun approveCompletion(contractId: String) {
-        viewModelScope.launch {
-            contractRepository.approveCompletion(contractId).collect { result ->
-                result.onSuccess {
-                    Log.d(TAG, "Approve completion successful for $contractId")
-                }
-                result.onFailure { error ->
-                    Log.e(TAG, "Approve completion failed for $contractId", error)
-                }
-            }
-        }
-    }
+    fun approveCompletion(contractId: String) = runAction(
+        contractId, "ಅನುಮೋದಿಸಲಾಗಿದೆ. ಈಗ ಪಾವತಿಸಿ / Approved. Please pay the worker now."
+    ) { contractRepository.approveCompletion(contractId) }
 
-    fun rejectCompletionRequest(contractId: String) {
-        viewModelScope.launch {
-            contractRepository.rejectCompletionRequest(contractId).collect { result ->
-                result.onSuccess {
-                    Log.d(TAG, "Reject completion request successful for $contractId")
-                }
-                result.onFailure { error ->
-                    Log.e(TAG, "Reject completion request failed for $contractId", error)
-                }
-            }
-        }
-    }
+    fun rejectCompletionRequest(contractId: String) = runAction(
+        contractId, "ವಿನಂತಿ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ / Completion request rejected"
+    ) { contractRepository.rejectCompletionRequest(contractId) }
 
-    fun completePaymentAndContract(contractId: String, transactionId: String) {
-        viewModelScope.launch {
-            contractRepository.completePaymentAndContract(contractId, transactionId).collect { result ->
-                result.onSuccess {
-                    Log.d(TAG, "Payment and contract completion successful for $contractId")
-                }
-                result.onFailure { error ->
-                    Log.e(TAG, "Payment and contract completion failed for $contractId", error)
-                }
-            }
-        }
-    }
+    fun markPaid(contractId: String, method: String, reference: String) = runAction(
+        contractId, "ಪಾವತಿ ದಾಖಲಿಸಲಾಗಿದೆ / Payment recorded. Waiting for worker to confirm."
+    ) { contractRepository.markPaid(contractId, method, reference.trim()) }
 
-    fun failPayment(contractId: String, reason: String) {
-        viewModelScope.launch {
-            contractRepository.failPayment(contractId, reason).collect { result ->
-                result.onSuccess {
-                    Log.d(TAG, "failPayment successful for $contractId")
-                }
-                result.onFailure { error ->
-                    Log.e(TAG, "failPayment failed for $contractId", error)
-                }
-            }
-        }
-    }
+    fun confirmPaymentReceived(contractId: String) = runAction(
+        contractId, "ಧನ್ಯವಾದಗಳು! ಒಪ್ಪಂದ ಪೂರ್ಣಗೊಂಡಿದೆ / Thank you! Contract completed."
+    ) { contractRepository.confirmPaymentReceived(contractId) }
+
+    fun disputePayment(contractId: String) = runAction(
+        contractId, "ರೈತರಿಗೆ ತಿಳಿಸಲಾಗಿದೆ / Marked as not received. The farmer will see this."
+    ) { contractRepository.disputePayment(contractId) }
+
+    /** Labourer's UPI ID, if they added one to their profile (blank otherwise). */
+    suspend fun labourerUpiId(labourerId: String): String =
+        labourerRepository.getLabourerProfile(labourerId).first().getOrNull()?.upiId.orEmpty()
 }

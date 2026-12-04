@@ -343,6 +343,22 @@ fun LabourerProfileScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedTextField(
+                    value = viewModel.upiId,
+                    onValueChange = { viewModel.upiId = it.trim(); viewModel.upiIdError = null },
+                    label = { Text("UPI ID (ಐಚ್ಛಿಕ / optional)") },
+                    placeholder = { Text("9876543210@ybl") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    isError = viewModel.upiIdError != null,
+                    supportingText = {
+                        Text(viewModel.upiIdError ?: "ರೈತರು ನೇರವಾಗಿ ನಿಮಗೆ ಪಾವತಿಸಬಹುದು / Farmers can pay you directly")
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Availability Status Switch

@@ -66,7 +66,7 @@ class NotificationRepositoryImpl @Inject constructor(
     override fun getUnreadCount(recipientId: String): Flow<Result<Int>> = callbackFlow {
         val listener = firestore.collection(COLLECTION)
             .whereEqualTo("recipientId", recipientId)
-            .whereEqualTo("isRead", false)
+            .whereEqualTo(AppNotification.FIELD_READ, false)
             .addSnapshotListener { snapshot, exception ->
                 if (exception != null) {
                     trySend(Result.failure(exception))
@@ -81,7 +81,7 @@ class NotificationRepositoryImpl @Inject constructor(
     override fun markAsRead(notificationId: String): Flow<Result<Unit>> = callbackFlow {
         Log.d(TAG, "Marking notification as read: $notificationId")
         firestore.collection(COLLECTION).document(notificationId)
-            .update("isRead", true)
+            .update(AppNotification.FIELD_READ, true)
             .addOnSuccessListener {
                 trySend(Result.success(Unit))
                 close()
@@ -98,12 +98,12 @@ class NotificationRepositoryImpl @Inject constructor(
         Log.d(TAG, "Marking all notifications as read for: $recipientId")
         firestore.collection(COLLECTION)
             .whereEqualTo("recipientId", recipientId)
-            .whereEqualTo("isRead", false)
+            .whereEqualTo(AppNotification.FIELD_READ, false)
             .get()
             .addOnSuccessListener { snapshot ->
                 val batch = firestore.batch()
                 snapshot.documents.forEach { doc ->
-                    batch.update(doc.reference, "isRead", true)
+                    batch.update(doc.reference, AppNotification.FIELD_READ, true)
                 }
                 batch.commit()
                     .addOnSuccessListener {

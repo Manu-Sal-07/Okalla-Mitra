@@ -9,7 +9,12 @@ import androidx.lifecycle.viewModelScope
 import com.example.okalla_mitra.features.applications.data.model.JobApplication
 import com.example.okalla_mitra.features.applications.domain.ApplicationRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -57,29 +62,33 @@ class FarmerApplicantsViewModel @Inject constructor(
         }
     }
 
-    fun acceptApplicant(applicationId: String, jobId: String) {
+    /** One-shot feedback for accept/reject (shown as a toast). */
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
+
+    /** Application currently being accepted/rejected, so its buttons can be disabled. */
+    var busyApplicationId by mutableStateOf<String?>(null)
+        private set
+
+    private fun runAction(applicationId: String, successMsg: String, action: () -> Flow<Result<Unit>>) {
+        if (busyApplicationId != null) return
+        busyApplicationId = applicationId
         viewModelScope.launch {
-            applicationRepository.acceptApplication(applicationId, jobId).collect { result ->
-                result.onSuccess {
-                    Log.d(TAG, "Successfully accepted applicant: $applicationId")
-                }
-                result.onFailure {
-                    Log.e(TAG, "Failed to accept applicant: $applicationId", it)
-                }
+            val result = action().first()
+            busyApplicationId = null
+            result.onSuccess { _messages.tryEmit(successMsg) }
+            result.onFailure {
+                Log.e(TAG, "Applicant action failed: $applicationId", it)
+                _messages.tryEmit(it.message ?: "ಏನೋ ತಪ್ಪಾಗಿದೆ / Something went wrong. Please try again.")
             }
         }
     }
 
-    fun rejectApplicant(applicationId: String) {
-        viewModelScope.launch {
-            applicationRepository.rejectApplication(applicationId).collect { result ->
-                result.onSuccess {
-                    Log.d(TAG, "Successfully rejected applicant: $applicationId")
-                }
-                result.onFailure {
-                    Log.e(TAG, "Failed to reject applicant: $applicationId", it)
-                }
-            }
-        }
-    }
+    fun acceptApplicant(applicationId: String, jobId: String) = runAction(
+        applicationId, "ಅಂಗೀಕರಿಸಲಾಗಿದೆ. ಒಪ್ಪಂದ ರಚಿಸಲಾಗಿದೆ / Accepted. A contract was created."
+    ) { applicationRepository.acceptApplication(applicationId, jobId) }
+
+    fun rejectApplicant(applicationId: String) = runAction(
+        applicationId, "ತಿರಸ್ಕರಿಸಲಾಗಿದೆ / Application rejected"
+    ) { applicationRepository.rejectApplication(applicationId) }
 }
