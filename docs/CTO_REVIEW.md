@@ -15,7 +15,7 @@ _Review date: 2026-12-04 · Scope: everything in `okalla_Mitra/` (about 8.7k lin
 | B3 R8 | ✅ minify + resource shrinking, keep rules |
 | B4 app name / icon | ✅ name "Okalla Mitra" / "ಒಕ್ಕಲ ಮಿತ್ರ"; ⏳ real icon still needed |
 | B5 git | ✅ github.com/Manu-Sal-07/Okalla-Mitra, plus CI |
-| B6 privacy policy, account deletion | ⏳ next |
+| B6 privacy policy, account deletion | ✅ `website/` pages (Firebase Hosting), in-app deletion, Data Safety answers in `docs/PLAY_STORE_COMPLIANCE.md`; ⏳ fill in contact placeholders and deploy |
 | B8 notification permission | ✅ requested on dashboard (Android 13+) |
 | B9 PII in logs | ✅ debug/info logs stripped from release by R8; OTP and payload logs removed |
 | R1–R7 rules | ✅ rewritten, with 22 emulator tests in `firestore-tests/` |

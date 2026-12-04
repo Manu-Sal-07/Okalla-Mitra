@@ -198,3 +198,50 @@ describe('notifications', () => {
     }));
   });
 });
+
+describe('account deletion', () => {
+  beforeEach(async () => seed(async (fs) => {
+    await setDoc(doc(fs, 'labourers', LABOURER), { uid: LABOURER, name: 'L' });
+    await setDoc(doc(fs, 'farmers', FARMER), { uid: FARMER, name: 'F' });
+    await setDoc(doc(fs, 'jobs', 'job1'), openJob);
+    await setDoc(doc(fs, 'applications', appId), pendingApp);
+    await setDoc(doc(fs, 'notifications', 'n1'), { recipientId: LABOURER, senderId: FARMER, read: false });
+  }));
+
+  it('a user can delete their own user doc, profile, applications and alerts', async () => {
+    const fs = db(LABOURER);
+    await assertSucceeds(deleteDoc(doc(fs, 'applications', appId)));
+    await assertSucceeds(deleteDoc(doc(fs, 'notifications', 'n1')));
+    await assertSucceeds(deleteDoc(doc(fs, 'labourers', LABOURER)));
+    await assertSucceeds(deleteDoc(doc(fs, 'users', LABOURER)));
+  });
+
+  it('the farmer side can delete applications received and jobs with no hires', async () => {
+    const fs = db(FARMER);
+    await assertSucceeds(deleteDoc(doc(fs, 'applications', appId)));
+    await assertSucceeds(deleteDoc(doc(fs, 'jobs', 'job1')));
+    await assertSucceeds(deleteDoc(doc(fs, 'farmers', FARMER)));
+  });
+
+  it('nobody can delete someone else\'s data', async () => {
+    const fs = db(OTHER);
+    await assertFails(deleteDoc(doc(fs, 'users', LABOURER)));
+    await assertFails(deleteDoc(doc(fs, 'labourers', LABOURER)));
+    await assertFails(deleteDoc(doc(fs, 'applications', appId)));
+    await assertFails(deleteDoc(doc(fs, 'notifications', 'n1')));
+  });
+
+  it('jobs with hired workers cannot be deleted, only cancelled', async () => {
+    await seed((fs) => updateDoc(doc(fs, 'jobs', 'job1'), { workersApplied: 1 }));
+    await assertFails(deleteDoc(doc(db(FARMER), 'jobs', 'job1')));
+    await assertSucceeds(updateDoc(doc(db(FARMER), 'jobs', 'job1'), { status: 'CANCELLED' }));
+  });
+
+  it('contracts stay: neither party can delete one', async () => {
+    await seed((fs) => setDoc(doc(fs, 'contracts', appId), {
+      contractId: appId, farmerId: FARMER, labourerId: LABOURER, contractStatus: 'COMPLETED',
+    }));
+    await assertFails(deleteDoc(doc(db(LABOURER), 'contracts', appId)));
+    await assertFails(deleteDoc(doc(db(FARMER), 'contracts', appId)));
+  });
+});

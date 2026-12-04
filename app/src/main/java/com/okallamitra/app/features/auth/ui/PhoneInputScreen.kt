@@ -24,7 +24,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import com.okallamitra.app.features.account.ui.LegalLinks
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -267,6 +269,23 @@ fun PhoneInputScreen(
                                     )
                                 )
                             }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+                        val legalContext = LocalContext.current
+                        Text(
+                            text = "ಮುಂದುವರಿಯುವ ಮೂಲಕ ನೀವು 18+ ವಯಸ್ಸಿನವರು ಮತ್ತು ಗೌಪ್ಯತಾ ನೀತಿಗೆ ಒಪ್ಪುತ್ತೀರಿ.\n" +
+                                "By continuing you confirm you are 18+ and agree to our Privacy Policy.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.Gray,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        TextButton(
+                            onClick = { LegalLinks.open(legalContext, LegalLinks.PRIVACY_POLICY) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("ಗೌಪ್ಯತಾ ನೀತಿ ಓದಿ / Read Privacy Policy", color = PrimaryGreen)
                         }
                     }
                 }
