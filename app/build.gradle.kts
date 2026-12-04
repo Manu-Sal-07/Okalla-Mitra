@@ -9,8 +9,14 @@ plugins {
     alias(libs.plugins.android.legacy.kapt)
 }
 
+// Release signing: reads keystore.properties (gitignored). See keystore.properties.example.
+val keystorePropsFile = rootProject.file("keystore.properties")
+val keystoreProps = Properties().apply {
+    if (keystorePropsFile.exists()) keystorePropsFile.inputStream().use { load(it) }
+}
+
 android {
-    namespace = "com.example.okalla_mitra"
+    namespace = "com.okallamitra.app"
     compileSdk {
         version = release(36) {
             minorApiLevel = 1
@@ -18,30 +24,37 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.okalla_mitra"
+        applicationId = "com.okallamitra.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "0.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
 
-        // Load Razorpay Key ID from .env
-        val envFile = project.rootProject.file(".env")
-        val razorpayKeyId = if (envFile.exists()) {
-            val properties = Properties()
-            properties.load(envFile.inputStream())
-            properties.getProperty("RAZORPAY_KEY_ID") ?: ""
-        } else {
-            System.getenv("RAZORPAY_KEY_ID") ?: ""
+    signingConfigs {
+        if (keystorePropsFile.exists()) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
         }
-        buildConfigField("String", "RAZORPAY_KEY_ID", "\"$razorpayKeyId\"")
     }
 
     buildTypes {
         release {
-            optimization {
-                enable = false
+            // R8 shrinking/obfuscation + resource shrinking.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "src/main/keepRules/rules.keep"
+            )
+            if (keystorePropsFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
             }
         }
     }
@@ -89,7 +102,4 @@ dependencies {
 
     // Location Service
     implementation(libs.play.services.location)
-
-    // Razorpay SDK
-    implementation("com.razorpay:checkout:1.6.38")
 }

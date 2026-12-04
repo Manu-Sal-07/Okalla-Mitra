@@ -1,0 +1,200 @@
+// Security-rules tests for ../firestore.rules. Run: `npm test` (starts the Firestore emulator).
+import { readFileSync } from 'node:fs';
+import {
+  initializeTestEnvironment, assertSucceeds, assertFails,
+} from '@firebase/rules-unit-testing';
+import {
+  doc, getDoc, setDoc, updateDoc, deleteDoc, runTransaction, collection, query, where, getDocs,
+} from 'firebase/firestore';
+
+const FARMER = 'farmer1';
+const LABOURER = 'labourer1';
+const OTHER = 'stranger';
+
+let env;
+
+const db = (uid) => env.authenticatedContext(uid).firestore();
+
+async function seed(fn) {
+  await env.withSecurityRulesDisabled(async (ctx) => fn(ctx.firestore()));
+}
+
+async function seedUsers(fs) {
+  await setDoc(doc(fs, 'users', FARMER), { uid: FARMER, role: 'farmer', profileCompleted: true });
+  await setDoc(doc(fs, 'users', LABOURER), { uid: LABOURER, role: 'labourer', profileCompleted: true });
+  await setDoc(doc(fs, 'users', OTHER), { uid: OTHER, role: 'labourer', profileCompleted: true });
+}
+
+const openJob = { jobId: 'job1', farmerId: FARMER, status: 'OPEN', workersNeeded: 2, workersApplied: 0, wagePerDay: 500, durationDays: 3 };
+const appId = `job1_${LABOURER}`;
+const pendingApp = { applicationId: appId, jobId: 'job1', farmerId: FARMER, labourerId: LABOURER, status: 'PENDING' };
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-okalla',
+    firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8') },
+  });
+});
+after(async () => env.cleanup());
+beforeEach(async () => {
+  await env.clearFirestore();
+  await seed(seedUsers);
+});
+
+describe('users', () => {
+  it('owner can create own user doc with a valid role', async () => {
+    const fs = db('newbie');
+    await assertSucceeds(setDoc(doc(fs, 'users', 'newbie'), { uid: 'newbie', role: 'farmer', profileCompleted: false }));
+  });
+  it('cannot read someone else\'s user doc (phone/FCM token)', async () => {
+    await assertFails(getDoc(doc(db(OTHER), 'users', FARMER)));
+  });
+  it('cannot change own role after sign-up', async () => {
+    await assertFails(updateDoc(doc(db(LABOURER), 'users', LABOURER), { role: 'farmer' }));
+  });
+  it('can mark profile completed and store FCM token', async () => {
+    await assertSucceeds(updateDoc(doc(db(LABOURER), 'users', LABOURER), { profileCompleted: true, fcmToken: 't' }));
+  });
+});
+
+describe('jobs', () => {
+  it('farmer can post an OPEN job', async () => {
+    await assertSucceeds(setDoc(doc(db(FARMER), 'jobs', 'j2'), { ...openJob, jobId: 'j2' }));
+  });
+  it('labourer cannot post a job', async () => {
+    await assertFails(setDoc(doc(db(LABOURER), 'jobs', 'j3'), { ...openJob, jobId: 'j3', farmerId: LABOURER }));
+  });
+  it('farmer cannot change the wage after posting', async () => {
+    await seed((fs) => setDoc(doc(fs, 'jobs', 'job1'), openJob));
+    await assertFails(updateDoc(doc(db(FARMER), 'jobs', 'job1'), { wagePerDay: 1 }));
+  });
+  it('farmer can delete a job with no hires', async () => {
+    await seed((fs) => setDoc(doc(fs, 'jobs', 'job1'), openJob));
+    await assertSucceeds(deleteDoc(doc(db(FARMER), 'jobs', 'job1')));
+  });
+});
+
+describe('applications', () => {
+  beforeEach(async () => seed((fs) => setDoc(doc(fs, 'jobs', 'job1'), openJob)));
+
+  it('labourer can apply once with the deterministic id (create-if-absent transaction)', async () => {
+    const fs = db(LABOURER);
+    await assertSucceeds(runTransaction(fs, async (tx) => {
+      const ref = doc(fs, 'applications', appId);
+      const snap = await tx.get(ref);
+      if (!snap.exists()) tx.set(ref, pendingApp);
+    }));
+  });
+  it('labourer cannot apply under a random id', async () => {
+    await assertFails(setDoc(doc(db(LABOURER), 'applications', 'random'), { ...pendingApp, applicationId: 'random' }));
+  });
+  it('cannot apply to a filled job', async () => {
+    await seed((fs) => updateDoc(doc(fs, 'jobs', 'job1'), { status: 'FILLED' }));
+    await assertFails(setDoc(doc(db(LABOURER), 'applications', appId), pendingApp));
+  });
+  it('farmer applicant query (jobId + farmerId) is allowed; stranger query is not', async () => {
+    await seed((fs) => setDoc(doc(fs, 'applications', appId), pendingApp));
+    await assertSucceeds(getDocs(query(collection(db(FARMER), 'applications'),
+      where('jobId', '==', 'job1'), where('farmerId', '==', FARMER))));
+    await assertFails(getDocs(query(collection(db(OTHER), 'applications'), where('jobId', '==', 'job1'))));
+  });
+  it('labourer cannot accept their own application', async () => {
+    await seed((fs) => setDoc(doc(fs, 'applications', appId), pendingApp));
+    await assertFails(updateDoc(doc(db(LABOURER), 'applications', appId), { status: 'ACCEPTED' }));
+  });
+  it('labourer can withdraw while pending', async () => {
+    await seed((fs) => setDoc(doc(fs, 'applications', appId), pendingApp));
+    await assertSucceeds(updateDoc(doc(db(LABOURER), 'applications', appId), { status: 'WITHDRAWN' }));
+  });
+});
+
+describe('accept -> contract -> payment flow', () => {
+  beforeEach(async () => seed(async (fs) => {
+    await setDoc(doc(fs, 'jobs', 'job1'), openJob);
+    await setDoc(doc(fs, 'applications', appId), pendingApp);
+  }));
+
+  // Mirrors ApplicationRepositoryImpl.acceptApplication's transaction.
+  const accept = (fs) => runTransaction(fs, async (tx) => {
+    await tx.get(doc(fs, 'applications', appId));
+    await tx.get(doc(fs, 'jobs', 'job1'));
+    tx.update(doc(fs, 'applications', appId), { status: 'ACCEPTED', updatedAt: new Date() });
+    tx.update(doc(fs, 'jobs', 'job1'), { workersApplied: 1 });
+    tx.set(doc(fs, 'contracts', appId), {
+      contractId: appId, jobId: 'job1', farmerId: FARMER, labourerId: LABOURER,
+      agreedWage: 500, durationDays: 3, totalAmount: 1500, contractStatus: 'ACTIVE',
+    });
+  });
+
+  it('farmer accept transaction creates the contract', async () => {
+    await assertSucceeds(accept(db(FARMER)));
+  });
+
+  it('a contract cannot be created without an accepted application', async () => {
+    await assertFails(setDoc(doc(db(FARMER), 'contracts', appId), {
+      contractId: appId, farmerId: FARMER, labourerId: LABOURER, contractStatus: 'ACTIVE', totalAmount: 1500,
+    }));
+  });
+
+  it('full happy path: request -> approve -> mark paid (UPI) -> labourer confirms', async () => {
+    await assertSucceeds(accept(db(FARMER)));
+    const c = (uid) => doc(db(uid), 'contracts', appId);
+
+    await assertSucceeds(updateDoc(c(LABOURER), { contractStatus: 'COMPLETION_REQUESTED', labourerCompletionRequested: true }));
+
+    const fFs = db(FARMER);
+    await assertSucceeds(runTransaction(fFs, async (tx) => {
+      await tx.get(doc(fFs, 'contracts', appId));
+      tx.update(doc(fFs, 'contracts', appId), { contractStatus: 'PAYMENT_PENDING', farmerApproved: true, paymentStatus: 'PENDING' });
+      tx.set(doc(fFs, 'payments', appId), {
+        paymentId: appId, contractId: appId, farmerId: FARMER, labourerId: LABOURER, amount: 1500, paymentStatus: 'PENDING',
+      });
+    }));
+
+    await assertSucceeds(runTransaction(fFs, async (tx) => {
+      await tx.get(doc(fFs, 'contracts', appId));
+      tx.update(doc(fFs, 'contracts', appId), { contractStatus: 'PAID', paymentStatus: 'MARKED_PAID', paymentMethod: 'UPI', transactionId: '123' });
+      tx.set(doc(fFs, 'payments', appId), { paymentStatus: 'MARKED_PAID', paymentMethod: 'UPI', transactionId: '123' }, { merge: true });
+    }));
+
+    const lFs = db(LABOURER);
+    await assertSucceeds(runTransaction(lFs, async (tx) => {
+      await tx.get(doc(lFs, 'contracts', appId));
+      tx.update(doc(lFs, 'contracts', appId), { contractStatus: 'COMPLETED', paymentStatus: 'CONFIRMED', labourerConfirmedCompleted: true });
+      tx.set(doc(lFs, 'payments', appId), { paymentStatus: 'CONFIRMED' }, { merge: true });
+    }));
+  });
+
+  it('farmer cannot skip straight to COMPLETED or mark paid before approval', async () => {
+    await assertSucceeds(accept(db(FARMER)));
+    await assertFails(updateDoc(doc(db(FARMER), 'contracts', appId), { contractStatus: 'COMPLETED' }));
+    await assertFails(updateDoc(doc(db(FARMER), 'contracts', appId), { contractStatus: 'PAID', paymentStatus: 'MARKED_PAID', paymentMethod: 'CASH' }));
+  });
+
+  it('nobody can change the contract amount', async () => {
+    await assertSucceeds(accept(db(FARMER)));
+    await assertFails(updateDoc(doc(db(LABOURER), 'contracts', appId), { contractStatus: 'COMPLETION_REQUESTED', totalAmount: 99999 }));
+  });
+
+  it('strangers cannot read the contract', async () => {
+    await assertSucceeds(accept(db(FARMER)));
+    await assertFails(getDoc(doc(db(OTHER), 'contracts', appId)));
+  });
+});
+
+describe('notifications', () => {
+  it('can create a notification as yourself, recipient can read and mark it read', async () => {
+    await assertSucceeds(setDoc(doc(db(LABOURER), 'notifications', 'n1'), {
+      notificationId: 'n1', recipientId: FARMER, senderId: LABOURER, type: 'APPLICATION_RECEIVED',
+      title: 't', message: 'm', read: false,
+    }));
+    await assertSucceeds(getDoc(doc(db(FARMER), 'notifications', 'n1')));
+    await assertSucceeds(updateDoc(doc(db(FARMER), 'notifications', 'n1'), { read: true }));
+    await assertFails(getDoc(doc(db(OTHER), 'notifications', 'n1')));
+  });
+  it('cannot spoof the sender', async () => {
+    await assertFails(setDoc(doc(db(OTHER), 'notifications', 'n2'), {
+      recipientId: FARMER, senderId: LABOURER, title: 't', message: 'm', read: false,
+    }));
+  });
+});
