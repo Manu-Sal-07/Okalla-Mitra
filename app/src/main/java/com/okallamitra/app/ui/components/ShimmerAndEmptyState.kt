@@ -1,5 +1,6 @@
 package com.okallamitra.app.ui.components
 
+import com.okallamitra.app.i18n.tr
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -170,18 +171,10 @@ fun EmptyStateWidget(
             }
             Spacer(modifier = Modifier.height(20.dp))
             Text(
-                text = kannadaText,
+                text = tr(kannadaText, englishText),
                 style = androidx.compose.material3.MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary
-                ),
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = englishText,
-                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium.copy(
-                    color = TextSecondary
                 ),
                 textAlign = TextAlign.Center
             )

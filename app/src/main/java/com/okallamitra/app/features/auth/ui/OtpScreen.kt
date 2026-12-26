@@ -1,5 +1,6 @@
 package com.okallamitra.app.features.auth.ui
 
+import com.okallamitra.app.i18n.tr
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -100,7 +101,7 @@ fun OtpScreen(
                     IconButton(onClick = onNavigateBack, enabled = !isLoading) {
                         Icon(
                             imageVector = Icons.Default.ArrowBackIosNew,
-                            contentDescription = "Back",
+                            contentDescription = tr("ಹಿಂದೆ", "Back"),
                             tint = MaterialTheme.colorScheme.onBackground
                         )
                     }
@@ -163,7 +164,7 @@ fun OtpScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "ಒಟಿಪಿ ನಮೂದಿಸಿ\nEnter OTP",
+                    text = tr("ಒಟಿಪಿ ನಮೂದಿಸಿ", "Enter OTP"),
                     style = MaterialTheme.typography.headlineMedium.copy(
                         color = PrimaryGreen,
                         fontWeight = FontWeight.ExtraBold,
@@ -175,7 +176,7 @@ fun OtpScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "+91 $phoneNumber ಸಂಖ್ಯೆಗೆ ಕಳುಹಿಸಲಾದ 6-ಅಂಕಿಯ ಒಟಿಪಿ ಕೋಡ್ ನಮೂದಿಸಿ\nEnter the 6-digit OTP code sent to +91 $phoneNumber",
+                    text = tr("+91 $phoneNumber ಸಂಖ್ಯೆಗೆ ಕಳುಹಿಸಲಾದ 6-ಅಂಕಿಯ ಒಟಿಪಿ ಕೋಡ್ ನಮೂದಿಸಿ", "Enter the 6-digit OTP code sent to +91 $phoneNumber"),
                     style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
                     textAlign = TextAlign.Center,
                     color = TextSecondary
@@ -247,7 +248,7 @@ fun OtpScreen(
                                 if (otpVal.length == 6) {
                                     onVerifyOtp(otpVal)
                                 } else {
-                                    errorVal = "ಸರಿಯಾದ 6-ಅಂಕಿಯ ಕೋಡ್ ನಮೂದಿಸಿ / Enter valid 6-digit OTP"
+                                    errorVal = tr("ಸರಿಯಾದ 6-ಅಂಕಿಯ ಕೋಡ್ ನಮೂದಿಸಿ", "Enter valid 6-digit OTP")
                                 }
                             },
                             enabled = !isLoading,
@@ -270,7 +271,7 @@ fun OtpScreen(
                                 )
                             } else {
                                 Text(
-                                    text = "ದೃಢೀಕರಿಸಿ / Verify & Continue",
+                                    text = tr("ದೃಢೀಕರಿಸಿ", "Verify & Continue"),
                                     style = MaterialTheme.typography.labelLarge.copy(
                                         color = Color.White,
                                         fontWeight = FontWeight.Bold
@@ -288,7 +289,7 @@ fun OtpScreen(
                         ) {
                             if (timerSeconds > 0) {
                                 Text(
-                                    text = "ಕೋಡ್ ಮರುಕಳುಹಿಸಲು ${timerSeconds} ಸೆಕೆಂಡು ಕಾಯಿರಿ\nResend OTP in ${timerSeconds}s",
+                                    text = tr("ಕೋಡ್ ಮರುಕಳುಹಿಸಲು ${timerSeconds} ಸೆಕೆಂಡು ಕಾಯಿರಿ", "Resend OTP in ${timerSeconds}s"),
                                     textAlign = TextAlign.Center,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSecondary
@@ -302,7 +303,7 @@ fun OtpScreen(
                                     enabled = !isLoading
                                 ) {
                                     Text(
-                                        text = "ಒಟಿಪಿ ಮರುಕಳುಹಿಸಿ / Resend OTP",
+                                        text = tr("ಒಟಿಪಿ ಮರುಕಳುಹಿಸಿ", "Resend OTP"),
                                         fontWeight = FontWeight.Bold,
                                         color = PrimaryGreen,
                                         style = MaterialTheme.typography.bodyMedium

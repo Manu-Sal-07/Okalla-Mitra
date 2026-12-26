@@ -1,5 +1,6 @@
 package com.okallamitra.app.features.applications.ui
 
+import com.okallamitra.app.i18n.tr
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -58,7 +59,7 @@ class LabourerApplicationsViewModel @Inject constructor(
                 }
                 result.onFailure { error ->
                     Log.e(TAG, "Failed to load applications for labourer: $uid", error)
-                    _uiState.value = LabourerApplicationsUiState.Error(error.message ?: "ಅರ್ಜಿಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ / Failed to load applications.")
+                    _uiState.value = LabourerApplicationsUiState.Error(error.message ?: tr("ಅರ್ಜಿಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ", "Failed to load applications."))
                 }
             }
         }
@@ -76,8 +77,8 @@ class LabourerApplicationsViewModel @Inject constructor(
         viewModelScope.launch {
             val result = applicationRepository.withdrawApplication(applicationId).first()
             busyApplicationId = null
-            result.onSuccess { _messages.tryEmit("ಅರ್ಜಿ ಹಿಂಪಡೆಯಲಾಗಿದೆ / Application withdrawn") }
-            result.onFailure { _messages.tryEmit(it.message ?: "ಏನೋ ತಪ್ಪಾಗಿದೆ / Something went wrong") }
+            result.onSuccess { _messages.tryEmit(tr("ಅರ್ಜಿ ಹಿಂಪಡೆಯಲಾಗಿದೆ", "Application withdrawn")) }
+            result.onFailure { _messages.tryEmit(it.message ?: tr("ಏನೋ ತಪ್ಪಾಗಿದೆ", "Something went wrong")) }
         }
     }
 }

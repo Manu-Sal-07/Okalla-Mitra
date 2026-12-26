@@ -1,5 +1,6 @@
 package com.okallamitra.app.features.profile.ui
 
+import com.okallamitra.app.i18n.tr
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -51,7 +52,7 @@ fun FarmerProfileScreen(
         if (fineLocationGranted || coarseLocationGranted) {
             viewModel.detectLocation()
         } else {
-            Toast.makeText(context, "ಸ್ಥಳ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ / Location permission denied", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, tr("ಸ್ಥಳ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ", "Location permission denied"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -70,7 +71,7 @@ fun FarmerProfileScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "ರೈತರ ಪ್ರೊಫೈಲ್ / Farmer Profile",
+                        text = tr("ರೈತರ ಪ್ರೊಫೈಲ್", "Farmer Profile"),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 },
@@ -78,7 +79,7 @@ fun FarmerProfileScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.Default.ArrowBackIosNew,
-                            contentDescription = "Back"
+                            contentDescription = tr("ಹಿಂದೆ", "Back")
                         )
                     }
                 },
@@ -121,7 +122,7 @@ fun FarmerProfileScreen(
                 OutlinedTextField(
                     value = viewModel.name,
                     onValueChange = { viewModel.name = it; viewModel.nameError = null },
-                    label = { Text("ಹೆಸರು / Full Name") },
+                    label = { Text(tr("ಹೆಸರು", "Full Name")) },
                     isError = viewModel.nameError != null,
                     supportingText = { viewModel.nameError?.let { Text(it) } },
                     singleLine = true,
@@ -133,7 +134,7 @@ fun FarmerProfileScreen(
                 OutlinedTextField(
                     value = viewModel.phone,
                     onValueChange = { viewModel.phone = it; viewModel.phoneError = null },
-                    label = { Text("ಮೊಬೈಲ್ ಸಂಖ್ಯೆ / Mobile Number") },
+                    label = { Text(tr("ಮೊಬೈಲ್ ಸಂಖ್ಯೆ", "Mobile Number")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     isError = viewModel.phoneError != null,
                     supportingText = { viewModel.phoneError?.let { Text(it) } },
@@ -163,16 +164,16 @@ fun FarmerProfileScreen(
                             strokeWidth = 2.dp
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("ಪತ್ತೆ ಮಾಡಲಾಗುತ್ತಿದೆ... / Detecting...", color = PrimaryGreen)
+                        Text(tr("ಪತ್ತೆ ಮಾಡಲಾಗುತ್ತಿದೆ...", "Detecting..."), color = PrimaryGreen)
                     } else {
-                        Text("📍 ಪ್ರಸ್ತುತ ಸ್ಥಳವನ್ನು ಬಳಸಿ / Use Current Location", color = PrimaryGreen)
+                        Text(tr("📍 ಪ್ರಸ್ತುತ ಸ್ಥಳವನ್ನು ಬಳಸಿ", "📍 Use Current Location"), color = PrimaryGreen)
                     }
                 }
 
                 if (viewModel.latitude != 0.0 && viewModel.longitude != 0.0) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "📍 ಪ್ರಸ್ತುತ ಸ್ಥಳ ಪತ್ತೆಯಾಗಿದೆ / Current Location Detected: (${"%.4f".format(viewModel.latitude)}, ${"%.4f".format(viewModel.longitude)})",
+                        text = tr("📍 ಪ್ರಸ್ತುತ ಸ್ಥಳ ಪತ್ತೆಯಾಗಿದೆ", "📍 Current Location Detected") + ": (${"%.4f".format(viewModel.latitude)}, ${"%.4f".format(viewModel.longitude)})",
                         color = PrimaryGreen,
                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
                         modifier = Modifier.padding(vertical = 4.dp)
@@ -184,7 +185,7 @@ fun FarmerProfileScreen(
                 OutlinedTextField(
                     value = viewModel.district,
                     onValueChange = { viewModel.district = it; viewModel.districtError = null },
-                    label = { Text("ಜಿಲ್ಲೆ / District") },
+                    label = { Text(tr("ಜಿಲ್ಲೆ", "District")) },
                     isError = viewModel.districtError != null,
                     supportingText = { viewModel.districtError?.let { Text(it) } },
                     singleLine = true,
@@ -196,7 +197,7 @@ fun FarmerProfileScreen(
                 OutlinedTextField(
                     value = viewModel.taluk,
                     onValueChange = { viewModel.taluk = it; viewModel.talukError = null },
-                    label = { Text("ತಾಲ್ಲೂಕು / Taluk") },
+                    label = { Text(tr("ತಾಲ್ಲೂಕು", "Taluk")) },
                     isError = viewModel.talukError != null,
                     supportingText = { viewModel.talukError?.let { Text(it) } },
                     singleLine = true,
@@ -208,7 +209,7 @@ fun FarmerProfileScreen(
                 OutlinedTextField(
                     value = viewModel.village,
                     onValueChange = { viewModel.village = it; viewModel.villageError = null },
-                    label = { Text("ಗ್ರಾಮ / Village") },
+                    label = { Text(tr("ಗ್ರಾಮ", "Village")) },
                     isError = viewModel.villageError != null,
                     supportingText = { viewModel.villageError?.let { Text(it) } },
                     singleLine = true,
@@ -220,7 +221,7 @@ fun FarmerProfileScreen(
                 OutlinedTextField(
                     value = viewModel.farmSize,
                     onValueChange = { viewModel.farmSize = it; viewModel.farmSizeError = null },
-                    label = { Text("ಜಮೀನಿನ ಗಾತ್ರ (ಎಕರೆಗಳಲ್ಲಿ) / Farm Size (in Acres)") },
+                    label = { Text(tr("ಜಮೀನಿನ ಗಾತ್ರ (ಎಕರೆಗಳಲ್ಲಿ)", "Farm Size (in Acres)")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     isError = viewModel.farmSizeError != null,
                     supportingText = { viewModel.farmSizeError?.let { Text(it) } },
@@ -233,7 +234,7 @@ fun FarmerProfileScreen(
                 OutlinedTextField(
                     value = viewModel.primaryCrop,
                     onValueChange = { viewModel.primaryCrop = it; viewModel.primaryCropError = null },
-                    label = { Text("ಮುಖ್ಯ ಬೆಳೆ / Primary Crop") },
+                    label = { Text(tr("ಮುಖ್ಯ ಬೆಳೆ", "Primary Crop")) },
                     isError = viewModel.primaryCropError != null,
                     supportingText = { viewModel.primaryCropError?.let { Text(it) } },
                     singleLine = true,
@@ -267,7 +268,7 @@ fun FarmerProfileScreen(
                         )
                     } else {
                         Text(
-                            text = "ಉಳಿಸಿ ಮತ್ತು ಮುಂದುವರಿಯಿರಿ / Save & Continue",
+                            text = tr("ಉಳಿಸಿ ಮತ್ತು ಮುಂದುವರಿಯಿರಿ", "Save & Continue"),
                             style = MaterialTheme.typography.labelLarge
                         )
                     }

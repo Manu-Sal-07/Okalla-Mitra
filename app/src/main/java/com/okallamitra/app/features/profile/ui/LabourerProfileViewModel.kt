@@ -1,5 +1,6 @@
 package com.okallamitra.app.features.profile.ui
 
+import com.okallamitra.app.i18n.tr
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -120,7 +121,7 @@ class LabourerProfileViewModel @Inject constructor(
                 }
                 result.onFailure { error ->
                     Log.e(TAG, "Failed to load labourer profile", error)
-                    _uiState.value = LabourerUiState.Error(error.localizedMessage ?: "Failed to load profile")
+                    _uiState.value = LabourerUiState.Error(error.localizedMessage ?: tr("ಪ್ರೊಫೈಲ್ ಲೋಡ್ ಆಗಲಿಲ್ಲ", "Failed to load profile"))
                 }
             }
         }
@@ -154,7 +155,7 @@ class LabourerProfileViewModel @Inject constructor(
 
         val uid = authRepository.getCurrentUser()?.uid
         if (uid == null) {
-            _uiState.value = LabourerUiState.Error("User not authenticated")
+            _uiState.value = LabourerUiState.Error(tr("ದಯವಿಟ್ಟು ಮತ್ತೆ ಲಾಗಿನ್ ಆಗಿ", "Please log in again"))
             return
         }
 
@@ -190,13 +191,13 @@ class LabourerProfileViewModel @Inject constructor(
                         }
                         userUpdateResult.onFailure { error ->
                             Log.e(TAG, "Failed to update user profile flag", error)
-                            _uiState.value = LabourerUiState.Error(error.localizedMessage ?: "Failed to complete onboarding")
+                            _uiState.value = LabourerUiState.Error(error.localizedMessage ?: tr("ಪ್ರೊಫೈಲ್ ಉಳಿಸಲಾಗಲಿಲ್ಲ", "Failed to complete onboarding"))
                         }
                     }
                 }
                 result.onFailure { error ->
                     Log.e(TAG, "Failed to save labourer profile", error)
-                    _uiState.value = LabourerUiState.Error(error.localizedMessage ?: "Failed to save profile")
+                    _uiState.value = LabourerUiState.Error(error.localizedMessage ?: tr("ಪ್ರೊಫೈಲ್ ಉಳಿಸಲಾಗಲಿಲ್ಲ", "Failed to save profile"))
                 }
             }
         }
@@ -206,14 +207,14 @@ class LabourerProfileViewModel @Inject constructor(
         var isValid = true
 
         if (name.trim().isEmpty()) {
-            nameError = "ಹೆಸರು ಅಗತ್ಯವಿದೆ / Name is required"
+            nameError = tr("ಹೆಸರು ಅಗತ್ಯವಿದೆ", "Name is required")
             isValid = false
         } else {
             nameError = null
         }
 
         if (phone.length != 10 || !phone.all { it.isDigit() }) {
-            phoneError = "ಸರಿಯಾದ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ / Enter a valid 10-digit number"
+            phoneError = tr("ಸರಿಯಾದ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ", "Enter a valid 10-digit number")
             isValid = false
         } else {
             phoneError = null
@@ -221,35 +222,35 @@ class LabourerProfileViewModel @Inject constructor(
 
         val ageInt = age.toIntOrNull()
         if (ageInt == null || ageInt < 18 || ageInt > 100) {
-            ageError = "ಸರಿಯಾದ ವಯಸ್ಸನ್ನು ನಮೂದಿಸಿ (18+) / Enter a valid age (18+)"
+            ageError = tr("ಸರಿಯಾದ ವಯಸ್ಸನ್ನು ನಮೂದಿಸಿ (18+)", "Enter a valid age (18+)")
             isValid = false
         } else {
             ageError = null
         }
 
         if (district.trim().isEmpty()) {
-            districtError = "ಜಿಲ್ಲೆ ಅಗತ್ಯವಿದೆ / District is required"
+            districtError = tr("ಜಿಲ್ಲೆ ಅಗತ್ಯವಿದೆ", "District is required")
             isValid = false
         } else {
             districtError = null
         }
 
         if (taluk.trim().isEmpty()) {
-            talukError = "ತಾಲ್ಲೂಕು ಅಗತ್ಯವಿದೆ / Taluk is required"
+            talukError = tr("ತಾಲ್ಲೂಕು ಅಗತ್ಯವಿದೆ", "Taluk is required")
             isValid = false
         } else {
             talukError = null
         }
 
         if (village.trim().isEmpty()) {
-            villageError = "ಗ್ರಾಮ ಅಗತ್ಯವಿದೆ / Village is required"
+            villageError = tr("ಗ್ರಾಮ ಅಗತ್ಯವಿದೆ", "Village is required")
             isValid = false
         } else {
             villageError = null
         }
 
         if (selectedSkills.isEmpty()) {
-            skillsError = "ಕನಿಷ್ಠ ಒಂದು ಕೌಶಲ್ಯವನ್ನು ಆಯ್ಕೆಮಾಡಿ / Select at least one skill"
+            skillsError = tr("ಕನಿಷ್ಠ ಒಂದು ಕೌಶಲ್ಯವನ್ನು ಆಯ್ಕೆಮಾಡಿ", "Select at least one skill")
             isValid = false
         } else {
             skillsError = null
@@ -257,7 +258,7 @@ class LabourerProfileViewModel @Inject constructor(
 
         val wage = expectedWage.toDoubleOrNull()
         if (wage == null || wage <= 0) {
-            expectedWageError = "ಸರಿಯಾದ ಮೊತ್ತ ನಮೂದಿಸಿ / Enter a valid wage amount"
+            expectedWageError = tr("ಸರಿಯಾದ ಮೊತ್ತ ನಮೂದಿಸಿ", "Enter a valid wage amount")
             isValid = false
         } else {
             expectedWageError = null
@@ -265,7 +266,7 @@ class LabourerProfileViewModel @Inject constructor(
 
         // UPI ID is optional, but if given it must look like name@bank
         if (upiId.isNotBlank() && !Regex("^[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9]{1,64}$").matches(upiId.trim())) {
-            upiIdError = "ಸರಿಯಾದ UPI ID ನಮೂದಿಸಿ (ಉದಾ: name@ybl) / Enter a valid UPI ID (e.g. name@ybl)"
+            upiIdError = tr("ಸರಿಯಾದ UPI ID ನಮೂದಿಸಿ (ಉದಾ: name@ybl)", "Enter a valid UPI ID (e.g. name@ybl)")
             isValid = false
         } else {
             upiIdError = null
@@ -273,7 +274,7 @@ class LabourerProfileViewModel @Inject constructor(
 
         val exp = experience.toIntOrNull()
         if (exp == null || exp < 0) {
-            experienceError = "ಅನುಭವ ನಮೂದಿಸಿ / Enter valid years of experience"
+            experienceError = tr("ಅನುಭವ ನಮೂದಿಸಿ", "Enter valid years of experience")
             isValid = false
         } else {
             experienceError = null

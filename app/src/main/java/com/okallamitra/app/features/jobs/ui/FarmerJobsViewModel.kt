@@ -1,5 +1,6 @@
 package com.okallamitra.app.features.jobs.ui
 
+import com.okallamitra.app.i18n.tr
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -51,7 +52,7 @@ class FarmerJobsViewModel @Inject constructor(
                 }
                 result.onFailure { error ->
                     Log.e(TAG, "Failed to load jobs for farmer: $uid", error)
-                    _uiState.value = FarmerJobsUiState.Error(error.message ?: "ಕೆಲಸಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ / Failed to load jobs.")
+                    _uiState.value = FarmerJobsUiState.Error(error.message ?: tr("ಕೆಲಸಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ", "Failed to load jobs."))
                 }
             }
         }

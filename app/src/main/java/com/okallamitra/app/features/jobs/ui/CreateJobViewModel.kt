@@ -1,5 +1,6 @@
 package com.okallamitra.app.features.jobs.ui
 
+import com.okallamitra.app.i18n.tr
 import android.location.Location
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -120,10 +121,10 @@ class CreateJobViewModel @Inject constructor(
                     taluk = addr.taluk
                     district = addr.district
                 } else {
-                    locationError = "ಸ್ಥಳದ ವಿಳಾಸ ಪಡೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ / Could not resolve address text."
+                    locationError = tr("ಸ್ಥಳದ ವಿಳಾಸ ಪಡೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ", "Could not resolve address text.")
                 }
             } else {
-                locationError = "ಸ್ಥಳ ಪತ್ತೆ ಹಚ್ಚಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ / Could not retrieve GPS coordinates."
+                locationError = tr("ಸ್ಥಳ ಪತ್ತೆ ಹಚ್ಚಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ", "Could not retrieve GPS coordinates.")
             }
             isLocationLoading = false
         }
@@ -183,7 +184,7 @@ class CreateJobViewModel @Inject constructor(
                 }
                 result.onFailure {
                     Log.e(TAG, "Failed to create job", it)
-                    _uiState.value = CreateJobUiState.Error(it.message ?: "Failed to post job. Please try again.")
+                    _uiState.value = CreateJobUiState.Error(it.message ?: tr("ಕೆಲಸ ಪೋಸ್ಟ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", "Failed to post job. Please try again."))
                 }
             }
         }
@@ -197,21 +198,21 @@ class CreateJobViewModel @Inject constructor(
         var isValid = true
 
         if (title.isBlank()) {
-            titleError = "ಕೆಲಸದ ಹೆಸರು ಅಗತ್ಯವಿದೆ / Title is required"
+            titleError = tr("ಕೆಲಸದ ಹೆಸರು ಅಗತ್ಯವಿದೆ", "Title is required")
             isValid = false
         } else {
             titleError = null
         }
 
         if (category.isBlank()) {
-            categoryError = "ವರ್ಗವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ / Category is required"
+            categoryError = tr("ವರ್ಗವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ", "Category is required")
             isValid = false
         } else {
             categoryError = null
         }
 
         if (description.isBlank()) {
-            descriptionError = "ವಿವರಣೆ ಅಗತ್ಯವಿದೆ / Description is required"
+            descriptionError = tr("ವಿವರಣೆ ಅಗತ್ಯವಿದೆ", "Description is required")
             isValid = false
         } else {
             descriptionError = null
@@ -219,7 +220,7 @@ class CreateJobViewModel @Inject constructor(
 
         val wage = wagePerDay.toDoubleOrNull()
         if (wage == null || wage <= 0) {
-            wageError = "ಸರಿಯಾದ ದಿನಗೂಲಿ ದರ ನಮೂದಿಸಿ / Enter a valid wage (> 0)"
+            wageError = tr("ಸರಿಯಾದ ದಿನಗೂಲಿ ದರ ನಮೂದಿಸಿ", "Enter a valid wage (> 0)")
             isValid = false
         } else {
             wageError = null
@@ -227,14 +228,14 @@ class CreateJobViewModel @Inject constructor(
 
         val workers = workersNeeded.toIntOrNull()
         if (workers == null || workers <= 0) {
-            workersError = "ಕಾರ್ಮಿಕರ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ / Enter workers needed (> 0)"
+            workersError = tr("ಕಾರ್ಮಿಕರ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ", "Enter workers needed (> 0)")
             isValid = false
         } else {
             workersError = null
         }
 
         if (village.isBlank() || district.isBlank()) {
-            locationError = "ಸ್ಥಳ ವಿವರಗಳು ಅಗತ್ಯವಿದೆ / Location details are required"
+            locationError = tr("ಸ್ಥಳ ವಿವರಗಳು ಅಗತ್ಯವಿದೆ", "Location details are required")
             isValid = false
         } else {
             locationError = null
@@ -242,7 +243,7 @@ class CreateJobViewModel @Inject constructor(
 
         val date = jobDate
         if (date == null) {
-            dateError = "ಕೆಲಸದ ದಿನಾಂಕ ಅಗತ್ಯವಿದೆ / Job date is required"
+            dateError = tr("ಕೆಲಸದ ದಿನಾಂಕ ಅಗತ್ಯವಿದೆ", "Job date is required")
             isValid = false
         } else {
             // Check for past dates (allow today)
@@ -253,7 +254,7 @@ class CreateJobViewModel @Inject constructor(
                 set(Calendar.MILLISECOND, 0)
             }.time
             if (date.before(today)) {
-                dateError = "ಹಳೆಯ ದಿನಾಂಕವನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ / Cannot select a past date"
+                dateError = tr("ಹಳೆಯ ದಿನಾಂಕವನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ", "Cannot select a past date")
                 isValid = false
             } else {
                 dateError = null
@@ -263,7 +264,7 @@ class CreateJobViewModel @Inject constructor(
         if (durationSelection == "Custom") {
             val customDays = customDurationDays.toIntOrNull()
             if (customDays == null || customDays <= 0) {
-                durationError = "ಸರಿಯಾದ ಅವಧಿ ನಮೂದಿಸಿ / Enter a valid duration (> 0)"
+                durationError = tr("ಸರಿಯಾದ ಅವಧಿ ನಮೂದಿಸಿ", "Enter a valid duration (> 0)")
                 isValid = false
             } else {
                 durationError = null

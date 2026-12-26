@@ -1,5 +1,7 @@
 package com.okallamitra.app.features.profile.ui
 
+import com.okallamitra.app.i18n.tr
+import com.okallamitra.app.i18n.trSaved
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -53,7 +55,7 @@ fun LabourerProfileScreen(
         if (fineLocationGranted || coarseLocationGranted) {
             viewModel.detectLocation()
         } else {
-            Toast.makeText(context, "ಸ್ಥಳ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ / Location permission denied", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, tr("ಸ್ಥಳ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ", "Location permission denied"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -72,7 +74,7 @@ fun LabourerProfileScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "ಕಾರ್ಮಿಕರ ಪ್ರೊಫೈಲ್ / Labourer Profile",
+                        text = tr("ಕಾರ್ಮಿಕರ ಪ್ರೊಫೈಲ್", "Labourer Profile"),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 },
@@ -80,7 +82,7 @@ fun LabourerProfileScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.Default.ArrowBackIosNew,
-                            contentDescription = "Back"
+                            contentDescription = tr("ಹಿಂದೆ", "Back")
                         )
                     }
                 },
@@ -123,7 +125,7 @@ fun LabourerProfileScreen(
                 OutlinedTextField(
                     value = viewModel.name,
                     onValueChange = { viewModel.name = it; viewModel.nameError = null },
-                    label = { Text("ಹೆಸರು / Full Name") },
+                    label = { Text(tr("ಹೆಸರು", "Full Name")) },
                     isError = viewModel.nameError != null,
                     supportingText = { viewModel.nameError?.let { Text(it) } },
                     singleLine = true,
@@ -135,7 +137,7 @@ fun LabourerProfileScreen(
                 OutlinedTextField(
                     value = viewModel.phone,
                     onValueChange = { viewModel.phone = it; viewModel.phoneError = null },
-                    label = { Text("ಮೊಬೈಲ್ ಸಂಖ್ಯೆ / Mobile Number") },
+                    label = { Text(tr("ಮೊಬೈಲ್ ಸಂಖ್ಯೆ", "Mobile Number")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     isError = viewModel.phoneError != null,
                     supportingText = { viewModel.phoneError?.let { Text(it) } },
@@ -148,7 +150,7 @@ fun LabourerProfileScreen(
                 OutlinedTextField(
                     value = viewModel.age,
                     onValueChange = { viewModel.age = it; viewModel.ageError = null },
-                    label = { Text("ವಯಸ್ಸು / Age") },
+                    label = { Text(tr("ವಯಸ್ಸು", "Age")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     isError = viewModel.ageError != null,
                     supportingText = { viewModel.ageError?.let { Text(it) } },
@@ -161,7 +163,7 @@ fun LabourerProfileScreen(
                 // Gender Selection
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = "ಲಿಂಗ / Gender",
+                        text = tr("ಲಿಂಗ", "Gender"),
                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
                         color = TextSecondary
                     )
@@ -190,9 +192,9 @@ fun LabourerProfileScreen(
                             ) {
                                   Text(
                                     text = when (g) {
-                                        "Male" -> "ಪುರುಷ / Male"
-                                        "Female" -> "ಮಹಿಳೆ / Female"
-                                        else -> "ಇತರ / Other"
+                                        "Male" -> tr("ಪುರುಷ", "Male")
+                                        "Female" -> tr("ಮಹಿಳೆ", "Female")
+                                        else -> tr("ಇತರ", "Other")
                                     },
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
@@ -227,16 +229,16 @@ fun LabourerProfileScreen(
                             strokeWidth = 2.dp
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("ಪತ್ತೆ ಮಾಡಲಾಗುತ್ತಿದೆ... / Detecting...", color = PrimaryGreen)
+                        Text(tr("ಪತ್ತೆ ಮಾಡಲಾಗುತ್ತಿದೆ...", "Detecting..."), color = PrimaryGreen)
                     } else {
-                        Text("📍 ಪ್ರಸ್ತುತ ಸ್ಥಳವನ್ನು ಬಳಸಿ / Use Current Location", color = PrimaryGreen)
+                        Text(tr("📍 ಪ್ರಸ್ತುತ ಸ್ಥಳವನ್ನು ಬಳಸಿ", "📍 Use Current Location"), color = PrimaryGreen)
                     }
                 }
 
                 if (viewModel.latitude != 0.0 && viewModel.longitude != 0.0) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "📍 ಪ್ರಸ್ತುತ ಸ್ಥಳ ಪತ್ತೆಯಾಗಿದೆ / Current Location Detected: (${"%.4f".format(viewModel.latitude)}, ${"%.4f".format(viewModel.longitude)})",
+                        text = tr("📍 ಪ್ರಸ್ತುತ ಸ್ಥಳ ಪತ್ತೆಯಾಗಿದೆ", "📍 Current Location Detected") + ": (${"%.4f".format(viewModel.latitude)}, ${"%.4f".format(viewModel.longitude)})",
                         color = PrimaryGreen,
                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
                         modifier = Modifier.padding(vertical = 4.dp)
@@ -248,7 +250,7 @@ fun LabourerProfileScreen(
                 OutlinedTextField(
                     value = viewModel.district,
                     onValueChange = { viewModel.district = it; viewModel.districtError = null },
-                    label = { Text("ಜಿಲ್ಲೆ / District") },
+                    label = { Text(tr("ಜಿಲ್ಲೆ", "District")) },
                     isError = viewModel.districtError != null,
                     supportingText = { viewModel.districtError?.let { Text(it) } },
                     singleLine = true,
@@ -260,7 +262,7 @@ fun LabourerProfileScreen(
                 OutlinedTextField(
                     value = viewModel.taluk,
                     onValueChange = { viewModel.taluk = it; viewModel.talukError = null },
-                    label = { Text("ತಾಲ್ಲೂಕು / Taluk") },
+                    label = { Text(tr("ತಾಲ್ಲೂಕು", "Taluk")) },
                     isError = viewModel.talukError != null,
                     supportingText = { viewModel.talukError?.let { Text(it) } },
                     singleLine = true,
@@ -272,7 +274,7 @@ fun LabourerProfileScreen(
                 OutlinedTextField(
                     value = viewModel.village,
                     onValueChange = { viewModel.village = it; viewModel.villageError = null },
-                    label = { Text("ಗ್ರಾಮ / Village") },
+                    label = { Text(tr("ಗ್ರಾಮ", "Village")) },
                     isError = viewModel.villageError != null,
                     supportingText = { viewModel.villageError?.let { Text(it) } },
                     singleLine = true,
@@ -284,7 +286,7 @@ fun LabourerProfileScreen(
                 // Skills Multi-Select
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = "ಕೌಶಲ್ಯಗಳು / Skills",
+                        text = tr("ಕೌಶಲ್ಯಗಳು", "Skills"),
                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
                         color = TextSecondary
                     )
@@ -299,7 +301,7 @@ fun LabourerProfileScreen(
                             FilterChip(
                                 selected = isSelected,
                                 onClick = { viewModel.toggleSkill(skill) },
-                                label = { Text(skill) },
+                                label = { Text(trSaved(skill)) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MintGreen,
                                     selectedLabelColor = PrimaryGreen
@@ -322,7 +324,7 @@ fun LabourerProfileScreen(
                 OutlinedTextField(
                     value = viewModel.expectedWage,
                     onValueChange = { viewModel.expectedWage = it; viewModel.expectedWageError = null },
-                    label = { Text("ದಿನಗೂಲಿ ನಿರೀಕ್ಷೆ / Expected Daily Wage (₹)") },
+                    label = { Text(tr("ದಿನಗೂಲಿ ನಿರೀಕ್ಷೆ (₹)", "Expected Daily Wage (₹)")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     isError = viewModel.expectedWageError != null,
                     supportingText = { viewModel.expectedWageError?.let { Text(it) } },
@@ -335,7 +337,7 @@ fun LabourerProfileScreen(
                 OutlinedTextField(
                     value = viewModel.experience,
                     onValueChange = { viewModel.experience = it; viewModel.experienceError = null },
-                    label = { Text("ಅನುಭವ (ವರ್ಷಗಳು) / Experience (in Years)") },
+                    label = { Text(tr("ಅನುಭವ (ವರ್ಷಗಳು)", "Experience (in Years)")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     isError = viewModel.experienceError != null,
                     supportingText = { viewModel.experienceError?.let { Text(it) } },
@@ -348,12 +350,12 @@ fun LabourerProfileScreen(
                 OutlinedTextField(
                     value = viewModel.upiId,
                     onValueChange = { viewModel.upiId = it.trim(); viewModel.upiIdError = null },
-                    label = { Text("UPI ID (ಐಚ್ಛಿಕ / optional)") },
+                    label = { Text(tr("UPI ID (ಐಚ್ಛಿಕ)", "UPI ID (optional)")) },
                     placeholder = { Text("9876543210@ybl") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     isError = viewModel.upiIdError != null,
                     supportingText = {
-                        Text(viewModel.upiIdError ?: "ರೈತರು ನೇರವಾಗಿ ನಿಮಗೆ ಪಾವತಿಸಬಹುದು / Farmers can pay you directly")
+                        Text(viewModel.upiIdError ?: tr("ರೈತರು ನೇರವಾಗಿ ನಿಮಗೆ ಪಾವತಿಸಬಹುದು", "Farmers can pay you directly"))
                     },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -372,13 +374,8 @@ fun LabourerProfileScreen(
                 ) {
                     Column {
                         Text(
-                            text = "ಕೆಲಸಕ್ಕೆ ಲಭ್ಯವಿದ್ದೀರಾ?",
+                            text = tr("ಕೆಲಸಕ್ಕೆ ಲಭ್ಯವಿದ್ದೀರಾ?", "Available for work?"),
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
-                        )
-                        Text(
-                            text = "Available for work?",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
                         )
                     }
                     Switch(
@@ -418,7 +415,7 @@ fun LabourerProfileScreen(
                         )
                     } else {
                         Text(
-                            text = "ಉಳಿಸಿ ಮತ್ತು ಮುಂದುವರಿಯಿರಿ / Save & Continue",
+                            text = tr("ಉಳಿಸಿ ಮತ್ತು ಮುಂದುವರಿಯಿರಿ", "Save & Continue"),
                             style = MaterialTheme.typography.labelLarge
                         )
                     }

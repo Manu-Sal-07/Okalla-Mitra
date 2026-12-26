@@ -1,5 +1,6 @@
 package com.okallamitra.app.features.contracts.data
 
+import com.okallamitra.app.i18n.tr
 import android.util.Log
 import com.okallamitra.app.features.contracts.data.model.Contract
 import com.okallamitra.app.features.contracts.domain.ContractRepository
@@ -111,13 +112,13 @@ class ContractRepositoryImpl @Inject constructor(
         firestore.runTransaction { transaction ->
             val snapshot = transaction.get(contractRef)
             if (!snapshot.exists()) {
-                throw Exception("Contract does not exist")
+                throw Exception(tr("ಒಪ್ಪಂದ ಕಂಡುಬಂದಿಲ್ಲ", "Contract does not exist"))
             }
             
             val contract = snapshot.toObject(Contract::class.java)
-                ?: throw IllegalStateException("Contract does not exist")
+                ?: throw IllegalStateException(tr("ಒಪ್ಪಂದ ಕಂಡುಬಂದಿಲ್ಲ", "Contract does not exist"))
             if (contract.contractStatus != Contract.STATUS_COMPLETION_REQUESTED) {
-                throw IllegalStateException("ಕಾರ್ಮಿಕರು ಇನ್ನೂ ಕೆಲಸ ಮುಗಿಸಿಲ್ಲ / The worker hasn't requested completion")
+                throw IllegalStateException(tr("ಕಾರ್ಮಿಕರು ಇನ್ನೂ ಕೆಲಸ ಮುಗಿಸಿಲ್ಲ", "The worker hasn't requested completion"))
             }
             val amountDue = contract.payableAmount()
             val farmerId = snapshot.getString("farmerId") ?: ""
@@ -187,9 +188,9 @@ class ContractRepositoryImpl @Inject constructor(
         val paymentRef = firestore.collection("payments").document(contractId)
         firestore.runTransaction { tx ->
             val contract = tx.get(contractRef).toObject(Contract::class.java)
-                ?: throw IllegalStateException("Contract does not exist")
+                ?: throw IllegalStateException(tr("ಒಪ್ಪಂದ ಕಂಡುಬಂದಿಲ್ಲ", "Contract does not exist"))
             if (contract.contractStatus != Contract.STATUS_PAYMENT_PENDING) {
-                throw IllegalStateException("ಪಾವತಿ ಈಗ ಸಾಧ್ಯವಿಲ್ಲ / Payment can't be recorded in the current state")
+                throw IllegalStateException(tr("ಪಾವತಿ ಈಗ ಸಾಧ್ಯವಿಲ್ಲ", "Payment can't be recorded in the current state"))
             }
             val now = Date()
             tx.update(contractRef, mapOf(
@@ -220,9 +221,9 @@ class ContractRepositoryImpl @Inject constructor(
         val paymentRef = firestore.collection("payments").document(contractId)
         firestore.runTransaction { tx ->
             val contract = tx.get(contractRef).toObject(Contract::class.java)
-                ?: throw IllegalStateException("Contract does not exist")
+                ?: throw IllegalStateException(tr("ಒಪ್ಪಂದ ಕಂಡುಬಂದಿಲ್ಲ", "Contract does not exist"))
             if (contract.contractStatus != Contract.STATUS_PAID) {
-                throw IllegalStateException("ಪಾವತಿ ಇನ್ನೂ ದಾಖಲಾಗಿಲ್ಲ / The farmer hasn't recorded a payment yet")
+                throw IllegalStateException(tr("ಪಾವತಿ ಇನ್ನೂ ದಾಖಲಾಗಿಲ್ಲ", "The farmer hasn't recorded a payment yet"))
             }
             val now = Date()
             tx.update(contractRef, mapOf(
@@ -248,9 +249,9 @@ class ContractRepositoryImpl @Inject constructor(
         val paymentRef = firestore.collection("payments").document(contractId)
         firestore.runTransaction { tx ->
             val contract = tx.get(contractRef).toObject(Contract::class.java)
-                ?: throw IllegalStateException("Contract does not exist")
+                ?: throw IllegalStateException(tr("ಒಪ್ಪಂದ ಕಂಡುಬಂದಿಲ್ಲ", "Contract does not exist"))
             if (contract.contractStatus != Contract.STATUS_PAID) {
-                throw IllegalStateException("Nothing to dispute")
+                throw IllegalStateException(tr("ಈಗ ದೂರು ನೀಡಲು ಪಾವತಿ ಇಲ್ಲ", "Nothing to dispute"))
             }
             tx.update(contractRef, mapOf(
                 "contractStatus" to Contract.STATUS_PAYMENT_PENDING,
