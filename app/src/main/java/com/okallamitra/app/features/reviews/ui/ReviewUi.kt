@@ -65,7 +65,10 @@ fun RatingBadge(
 ) {
     LaunchedEffect(userId) { viewModel.loadReviewsAbout(userId) }
     val reviews = viewModel.reviewsAbout[userId] ?: return
-    val summary = ratingSummary(reviews)
+    val unpaidCount = reviews.count { it.unpaid }
+    val summary = ratingSummary(reviews)?.let {
+        if (unpaidCount == 0) it else it + " · " + tr("ಹಣ ಬಂದಿಲ್ಲ ಎಂದವರು: $unpaidCount", "$unpaidCount said not paid")
+    }
     var showReviews by remember { mutableStateOf(false) }
 
     if (summary == null) {
@@ -106,8 +109,15 @@ private fun ReviewsDialog(reviews: List<Review>, viewModel: ReviewViewModel, onD
                                 color = TextSecondary
                             )
                         }
-                        if (review.comment.isNotBlank()) {
-                            Text(review.comment, style = MaterialTheme.typography.bodyMedium)
+                        if (review.unpaid) {
+                            Text(
+                                tr("ಹಣ ಇನ್ನೂ ಬಂದಿಲ್ಲ ಎಂದು ಕಾರ್ಮಿಕರು ಹೇಳಿದ್ದಾರೆ", "The worker says they haven't been paid"),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                        if (review.comment.isNotBlank() || review.unpaid) {
+                            if (review.comment.isNotBlank()) Text(review.comment, style = MaterialTheme.typography.bodyMedium)
                             if (review.reviewerId != viewModel.currentUserId) {
                                 TextButton(
                                     onClick = {
@@ -130,15 +140,16 @@ private fun ReviewsDialog(reviews: List<Review>, viewModel: ReviewViewModel, onD
     )
 }
 
-/** Rating form for a completed contract; becomes "You rated ★★★★☆" once sent. */
+/** Rating form for a completed (or, for the worker, long [unpaid]) contract; becomes "You rated ★★★★☆" once sent. */
 @Composable
 fun RateContractSection(
     contractId: String,
     targetId: String,
     targetName: String,
+    unpaid: Boolean = false,
     viewModel: ReviewViewModel = hiltViewModel()
 ) {
-    LaunchedEffect(contractId) { viewModel.loadMyReview(contractId) }
+    LaunchedEffect(contractId, unpaid) { viewModel.loadMyReview(contractId, unpaid) }
     if (contractId !in viewModel.myReviews) return
     viewModel.myReviews[contractId]?.let {
         Text(
@@ -169,13 +180,20 @@ fun RateContractSection(
             value = comment,
             onValueChange = { comment = it.take(Review.MAX_COMMENT) },
             label = { Text(tr("ಅನಿಸಿಕೆ (ಐಚ್ಛಿಕ)", "Comment (optional)")) },
-            supportingText = { Text(tr("ಎಲ್ಲಾ ಬಳಕೆದಾರರಿಗೆ ಕಾಣಿಸುತ್ತದೆ", "Everyone using the app can see this")) },
+            supportingText = {
+                Text(
+                    if (unpaid) tr(
+                        "ಹಣ ಬಂದಿಲ್ಲ ಎಂಬ ಗುರುತಿನೊಂದಿಗೆ ಎಲ್ಲಾ ಬಳಕೆದಾರರಿಗೆ ಕಾಣಿಸುತ್ತದೆ. ಹಣ ಬಂದಿದೆ ಎಂದು ನೀವು ದೃಢೀಕರಿಸಿದಾಗ ಅಳಿಸಲಾಗುತ್ತದೆ.",
+                        "Everyone using the app can see this, marked as not paid. It is removed when you confirm you were paid."
+                    ) else tr("ಎಲ್ಲಾ ಬಳಕೆದಾರರಿಗೆ ಕಾಣಿಸುತ್ತದೆ", "Everyone using the app can see this")
+                )
+            },
             maxLines = 3,
             modifier = Modifier.fillMaxWidth()
         )
         Button(
             onClick = {
-                viewModel.submit(contractId, targetId, rating, comment) { ok ->
+                viewModel.submit(contractId, targetId, rating, comment, unpaid) { ok ->
                     val message = if (ok) tr("ಧನ್ಯವಾದಗಳು! ರೇಟಿಂಗ್ ಉಳಿಸಲಾಗಿದೆ.", "Thank you! Your rating was saved.")
                     else tr("ರೇಟಿಂಗ್ ಉಳಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", "Couldn't save your rating. Please try again.")
                     Toast.makeText(context, message, Toast.LENGTH_LONG).show()

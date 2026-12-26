@@ -39,16 +39,18 @@ class ReviewViewModel @Inject constructor(
         launchLogged("load reviews") { reviewsAbout[userId] = reviewRepository.reviewsAbout(userId) }
     }
 
-    fun loadMyReview(contractId: String) {
+    /** [unpaid] is whether the contract is still unpaid; a "not paid" review is stale once it isn't. */
+    fun loadMyReview(contractId: String, unpaid: Boolean) {
         val uid = currentUserId ?: return
-        if (contractId in myReviews) return
+        val cached = myReviews[contractId]
+        if (contractId in myReviews && (cached == null || cached.unpaid == unpaid)) return
         launchLogged("load my review") { myReviews[contractId] = reviewRepository.getReview(contractId, uid) }
     }
 
-    fun submit(contractId: String, targetId: String, rating: Int, comment: String, onDone: (Boolean) -> Unit) {
+    fun submit(contractId: String, targetId: String, rating: Int, comment: String, unpaid: Boolean, onDone: (Boolean) -> Unit) {
         val uid = currentUserId ?: return
         if (isBusy) return
-        val review = Review(contractId, uid, targetId, rating, comment.trim())
+        val review = Review(contractId, uid, targetId, rating, comment.trim(), unpaid)
         isBusy = true
         launchLogged("submit review", onDone = { isBusy = false; onDone(it) }) {
             reviewRepository.submit(review)

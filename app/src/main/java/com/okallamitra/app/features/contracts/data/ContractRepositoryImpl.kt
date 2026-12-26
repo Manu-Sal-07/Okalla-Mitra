@@ -5,6 +5,8 @@ import android.util.Log
 import com.okallamitra.app.features.contracts.data.model.Contract
 import com.okallamitra.app.features.contracts.domain.ContractRepository
 import com.okallamitra.app.features.payments.data.model.Payment
+import com.okallamitra.app.features.reviews.data.model.Review
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -84,15 +86,17 @@ class ContractRepositoryImpl @Inject constructor(
         awaitClose { listener.remove() }
     }
 
-    override fun requestCompletion(contractId: String): Flow<Result<Unit>> = callbackFlow {
+    override fun requestCompletion(contractId: String, firstRequest: Boolean): Flow<Result<Unit>> = callbackFlow {
         Log.d(TAG, "Labourer requesting completion for contract: $contractId")
         firestore.collection(COLLECTION).document(contractId)
-            .update(mapOf(
-                "contractStatus" to Contract.STATUS_COMPLETION_REQUESTED,
-                "labourerCompletionRequested" to true,
-                "completionRequestedAt" to Date(),
-                "updatedAt" to Date()
-            ))
+            .update(buildMap<String, Any> {
+                put("contractStatus", Contract.STATUS_COMPLETION_REQUESTED)
+                put("labourerCompletionRequested", true)
+                put("completionRequestedAt", Date())
+                put("updatedAt", Date())
+                // Set once: the farmer can't restart the unpaid clock by rejecting.
+                if (firstRequest) put("workDoneAt", FieldValue.serverTimestamp())
+            })
             .addOnSuccessListener {
                 trySend(Result.success(Unit))
                 close()
@@ -225,6 +229,10 @@ class ContractRepositoryImpl @Inject constructor(
             if (contract.contractStatus != Contract.STATUS_PAID) {
                 throw IllegalStateException(tr("ಪಾವತಿ ಇನ್ನೂ ದಾಖಲಾಗಿಲ್ಲ", "The farmer hasn't recorded a payment yet"))
             }
+            // Paid after all: drop the worker's "not paid" review, so they can rate again.
+            val reviewRef = firestore.collection("reviews")
+                .document(Review.idFor(contractId, contract.labourerId))
+            if (tx.get(reviewRef).getBoolean("unpaid") == true) tx.delete(reviewRef)
             val now = Date()
             tx.update(contractRef, mapOf(
                 "contractStatus" to Contract.STATUS_COMPLETED,

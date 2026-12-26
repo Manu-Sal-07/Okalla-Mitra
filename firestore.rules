@@ -111,7 +111,16 @@ service cloud.firestore {
       // Money and parties are frozen once the contract exists.
       function frozen() {
         return unchanged(['contractId', 'jobId', 'farmerId', 'labourerId',
-                          'agreedWage', 'durationDays', 'totalAmount', 'createdAt']);
+                          'agreedWage', 'durationDays', 'totalAmount', 'createdAt', 'jobDate'])
+               && workDoneAtOk();
+      }
+      // Set once, by the labourer's first completion request, in server time. The farmer can't
+      // touch it, so rejecting a request doesn't restart the "not paid" clock (see reviews).
+      function workDoneAtOk() {
+        return before().get('workDoneAt', null) == after().get('workDoneAt', null)
+               || (before().get('workDoneAt', null) == null
+                   && isLabourer() && moves('ACTIVE', 'COMPLETION_REQUESTED')
+                   && after().workDoneAt == request.time);
       }
 
       allow read: if signedIn() && (resource == null
@@ -121,6 +130,7 @@ service cloud.firestore {
                     && after().farmerId == uid()
                     && after().contractId == contractId
                     && after().contractStatus == 'ACTIVE'
+                    && after().get('workDoneAt', null) == null
                     && app().status == 'ACCEPTED'
                     && app().farmerId == uid()
                     && app().labourerId == after().labourerId;
@@ -177,23 +187,35 @@ service cloud.firestore {
 
     // ---------- reviews ----------
     // Doc id is "<contractId>_<reviewerId>": one review per side of a completed contract.
+    // A labourer may also review a farmer who hasn't paid; that review is marked unpaid.
     match /reviews/{reviewId} {
       function contract() {
         return get(/databases/$(database)/documents/contracts/$(after().contractId)).data;
       }
+      // Still unpaid 7 days after the work was first reported done and 7 days after the job's
+      // last day. Keep in step with Contract.unpaidRatingFrom().
+      function overdue(c) {
+        return c.contractStatus in ['ACTIVE', 'COMPLETION_REQUESTED', 'PAYMENT_PENDING']
+               && c.labourerId == uid()
+               && c.get('workDoneAt', null) != null
+               && request.time > c.workDoneAt + duration.value(7, 'd')
+               && (c.get('jobDate', null) == null
+                   || request.time > c.jobDate + duration.value(c.durationDays + 7, 'd'));
+      }
       allow read: if signedIn();
       allow create: if signedIn()
-                    && after().keys().hasOnly(['contractId', 'reviewerId', 'targetId', 'rating', 'comment', 'createdAt'])
+                    && after().keys().hasOnly(['contractId', 'reviewerId', 'targetId', 'rating', 'comment', 'unpaid', 'createdAt'])
                     && after().reviewerId == uid()
                     && reviewId == after().contractId + '_' + uid()
                     && after().rating is int && after().rating >= 1 && after().rating <= 5
                     && after().comment is string && after().comment.size() <= 300
                     && after().createdAt == request.time
-                    && contract().contractStatus == 'COMPLETED'
+                    && ((after().unpaid == false && contract().contractStatus == 'COMPLETED')
+                      || (after().unpaid == true && overdue(contract())))
                     && ((contract().farmerId == uid() && contract().labourerId == after().targetId)
                       || (contract().labourerId == uid() && contract().farmerId == after().targetId));
       allow update: if false;
-      // Account deletion: the author may remove their review; the person reviewed may not.
+      // Account deletion, or payment confirmed: the author may remove their review; the person reviewed may not.
       allow delete: if signedIn() && before().reviewerId == uid();
     }
 

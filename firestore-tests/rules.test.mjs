@@ -198,7 +198,7 @@ describe('accept -> contract -> payment flow', () => {
 describe('reviews', () => {
   const contract = { contractId: appId, farmerId: FARMER, labourerId: LABOURER, contractStatus: 'COMPLETED' };
   const review = (from, to, extra = {}) => ({
-    contractId: appId, reviewerId: from, targetId: to, rating: 5, comment: 'Good', createdAt: serverTimestamp(), ...extra,
+    contractId: appId, reviewerId: from, targetId: to, rating: 5, comment: 'Good', unpaid: false, createdAt: serverTimestamp(), ...extra,
   });
   const send = (uid, data, id = `${appId}_${uid}`) => setDoc(doc(db(uid), 'reviews', id), data);
   beforeEach(async () => seed((fs) => setDoc(doc(fs, 'contracts', appId), contract)));
@@ -222,6 +222,62 @@ describe('reviews', () => {
     await assertFails(send(FARMER, review(FARMER, LABOURER, { rating: 6 })));
     await assertFails(send(FARMER, review(FARMER, LABOURER, { comment: 'x'.repeat(301) })));
     await assertFails(send(FARMER, review(FARMER, LABOURER, { createdAt: new Date(2030, 0, 1) })));
+  });
+  describe('farmer has not paid', () => {
+    const daysAgo = (n) => new Date(Date.now() - n * 86400000);
+    const overdue = { ...contract, contractStatus: 'PAYMENT_PENDING', workDoneAt: daysAgo(8), jobDate: daysAgo(12), durationDays: 3 };
+    const seedContract = (extra = {}) => seed((fs) => setDoc(doc(fs, 'contracts', appId), { ...overdue, ...extra }));
+    const unpaid = review(LABOURER, FARMER, { rating: 1, unpaid: true });
+
+    for (const contractStatus of ['PAYMENT_PENDING', 'COMPLETION_REQUESTED', 'ACTIVE']) {
+      it(`labourer can review after the wait (${contractStatus}), marked unpaid`, async () => {
+        await seedContract({ contractStatus });
+        await assertFails(send(LABOURER, { ...unpaid, unpaid: false }));
+        await assertSucceeds(send(LABOURER, unpaid));
+      });
+    }
+    it('not before 7 days from the request, nor 7 days from the last day of the job', async () => {
+      await seedContract({ workDoneAt: daysAgo(6) });
+      await assertFails(send(LABOURER, unpaid));
+      await seedContract({ jobDate: daysAgo(9) });
+      await assertFails(send(LABOURER, unpaid));
+      await seedContract({ workDoneAt: null });
+      await assertFails(send(LABOURER, unpaid));
+    });
+    it('not once paid, and never by the farmer', async () => {
+      await assertFails(send(LABOURER, unpaid));
+      await seedContract({ contractStatus: 'PAID' });
+      await assertFails(send(LABOURER, unpaid));
+      await seedContract();
+      await assertFails(send(FARMER, review(FARMER, LABOURER, { unpaid: true })));
+    });
+    it('the clock starts at the first request, in server time, and nobody can move it', async () => {
+      await seedContract({ contractStatus: 'ACTIVE', workDoneAt: null });
+      const c = (uid) => doc(db(uid), 'contracts', appId);
+      const request = { contractStatus: 'COMPLETION_REQUESTED' };
+      await assertFails(updateDoc(c(LABOURER), { ...request, workDoneAt: daysAgo(30) }));
+      await assertSucceeds(updateDoc(c(LABOURER), { ...request, workDoneAt: serverTimestamp() }));
+      await assertFails(updateDoc(c(FARMER), { contractStatus: 'ACTIVE', workDoneAt: null }));
+      await assertFails(updateDoc(c(FARMER), { contractStatus: 'ACTIVE', jobDate: new Date(2040, 0, 1) }));
+      await assertSucceeds(updateDoc(c(FARMER), { contractStatus: 'ACTIVE', completionRequestedAt: null }));
+      await assertFails(updateDoc(c(LABOURER), { ...request, workDoneAt: serverTimestamp() }));
+      await assertSucceeds(updateDoc(c(LABOURER), request));
+    });
+    // Mirrors ContractRepositoryImpl.confirmPaymentReceived's transaction.
+    for (const hasReview of [true, false]) {
+      it(`confirming payment works ${hasReview ? 'and removes the unpaid review' : 'without a review'}; then rate normally`, async () => {
+        await seedContract();
+        if (hasReview) await assertSucceeds(send(LABOURER, unpaid));
+        await seedContract({ contractStatus: 'PAID' });
+        const fs = db(LABOURER);
+        await assertSucceeds(runTransaction(fs, async (tx) => {
+          const r = await tx.get(doc(fs, 'reviews', `${appId}_${LABOURER}`));
+          if (r.exists() && r.data().unpaid) tx.delete(r.ref);
+          tx.update(doc(fs, 'contracts', appId), { contractStatus: 'COMPLETED', paymentStatus: 'CONFIRMED' });
+        }));
+        await assertSucceeds(send(LABOURER, review(LABOURER, FARMER)));
+      });
+    }
   });
   it('anyone signed in can list reviews about a user; only the author can delete one', async () => {
     await send(FARMER, review(FARMER, LABOURER));

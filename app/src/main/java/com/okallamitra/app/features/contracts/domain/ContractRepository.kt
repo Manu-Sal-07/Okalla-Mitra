@@ -8,7 +8,7 @@ interface ContractRepository {
     fun getContractsForFarmer(farmerId: String): Flow<Result<List<Contract>>>
     fun getContractsForLabourer(labourerId: String): Flow<Result<List<Contract>>>
     fun getContractById(contractId: String): Flow<Result<Contract?>>
-    fun requestCompletion(contractId: String): Flow<Result<Unit>>
+    fun requestCompletion(contractId: String, firstRequest: Boolean): Flow<Result<Unit>>
     fun approveCompletion(contractId: String): Flow<Result<Unit>>
     fun rejectCompletionRequest(contractId: String): Flow<Result<Unit>>
     /** Farmer records that they paid the labourer directly (UPI or cash). */

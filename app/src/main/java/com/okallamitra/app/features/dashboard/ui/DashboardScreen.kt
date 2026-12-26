@@ -2364,7 +2364,7 @@ fun ContractsTab(viewModel: ContractViewModel, isFarmer: Boolean, dashboardViewM
                         LabourerContractActions(
                             contract = contract,
                             isBusy = isBusy,
-                            onRequestCompletion = { viewModel.requestCompletion(contract.contractId) },
+                            onRequestCompletion = { viewModel.requestCompletion(contract.contractId, firstRequest = contract.workDoneAt == null) },
                             onConfirmReceived = { viewModel.confirmPaymentReceived(contract.contractId) },
                             onDispute = { viewModel.disputePayment(contract.contractId) }
                         )
@@ -2376,12 +2376,23 @@ fun ContractsTab(viewModel: ContractViewModel, isFarmer: Boolean, dashboardViewM
                         )
                     }
 
-                    if (contract.contractStatus == Contract.STATUS_COMPLETED) {
+                    val unpaidFrom = if (isFarmer) null else contract.unpaidRatingFrom()
+                    val canRateUnpaid = unpaidFrom != null && unpaidFrom.before(Date())
+                    if (unpaidFrom != null && !canRateUnpaid) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            tr("ಹಣ ಬರದಿದ್ದರೆ, ${dateFormatter.format(unpaidFrom)} ನಂತರ ರೈತರಿಗೆ ರೇಟಿಂಗ್ ನೀಡಬಹುದು.", "If you aren't paid, you can rate the farmer after ${dateFormatter.format(unpaidFrom)}."),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                    }
+                    if (contract.contractStatus == Contract.STATUS_COMPLETED || canRateUnpaid) {
                         Spacer(modifier = Modifier.height(16.dp))
                         RateContractSection(
                             contractId = contract.contractId,
                             targetId = if (isFarmer) contract.labourerId else contract.farmerId,
-                            targetName = if (isFarmer) contract.labourerName else contract.farmerName
+                            targetName = if (isFarmer) contract.labourerName else contract.farmerName,
+                            unpaid = canRateUnpaid
                         )
                     }
 

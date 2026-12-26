@@ -22,6 +22,7 @@ class ReviewRepositoryImpl @Inject constructor(
                 "targetId" to review.targetId,
                 "rating" to review.rating,
                 "comment" to review.comment,
+                "unpaid" to review.unpaid,
                 "createdAt" to FieldValue.serverTimestamp()
             )
         ).await()
