@@ -1,10 +1,11 @@
 // Security-rules tests for ../firestore.rules. Run: `npm test` (starts the Firestore emulator).
 import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
 import {
   initializeTestEnvironment, assertSucceeds, assertFails,
 } from '@firebase/rules-unit-testing';
 import {
-  doc, getDoc, setDoc, updateDoc, deleteDoc, runTransaction, collection, query, where, getDocs,
+  doc, getDoc, setDoc, updateDoc, deleteDoc, runTransaction, collection, query, where, getDocs, orderBy, limit,
 } from 'firebase/firestore';
 
 const FARMER = 'farmer1';
@@ -58,6 +59,18 @@ describe('users', () => {
 });
 
 describe('jobs', () => {
+  it('feed query returns only open, upcoming jobs, soonest first, up to the limit', async () => {
+    const day = (n) => new Date(Date.now() + n * 86400000);
+    await seed(async (fs) => {
+      const jobs = { past: [-2, 'OPEN'], filled: [1, 'FILLED'], later: [5, 'OPEN'], soon: [1, 'OPEN'], mid: [3, 'OPEN'] };
+      for (const [id, [n, status]] of Object.entries(jobs)) {
+        await setDoc(doc(fs, 'jobs', id), { ...openJob, jobId: id, status, jobDate: day(n) });
+      }
+    });
+    const snap = await assertSucceeds(getDocs(query(collection(db(LABOURER), 'jobs'),
+      where('status', '==', 'OPEN'), where('jobDate', '>=', day(0)), orderBy('jobDate'), limit(2))));
+    assert.deepEqual(snap.docs.map((d) => d.id), ['soon', 'mid']);
+  });
   it('farmer can post an OPEN job', async () => {
     await assertSucceeds(setDoc(doc(db(FARMER), 'jobs', 'j2'), { ...openJob, jobId: 'j2' }));
   });

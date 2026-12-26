@@ -46,6 +46,15 @@ class JobFeedViewModel @Inject constructor(
     val uiState: StateFlow<JobFeedUiState> = _uiState.asStateFlow()
 
     private var allJobsList = emptyList<Job>()
+    private var feedListener: kotlinx.coroutines.Job? = null
+
+    /** How many jobs the feed currently asks the server for; doubles on each [loadMore]. */
+    var feedLimit by mutableStateOf(PAGE_SIZE)
+        private set
+
+    /** True when the server may have more jobs than are loaded. False while a page is loading. */
+    var hasMore by mutableStateOf(false)
+        private set
 
     // Filter properties
     var searchVal by mutableStateOf("")
@@ -74,10 +83,26 @@ class JobFeedViewModel @Inject constructor(
 
     fun loadOpenJobs() {
         _uiState.value = JobFeedUiState.Loading
-        viewModelScope.launch {
-            jobRepository.getOpenJobs().collect { result ->
+        listenToFeed()
+    }
+
+    // shortcut: filters run on the phone, so a rare filter pages through every open job; move
+    // district/geohash into the query once a district has more than a few hundred open jobs.
+    fun loadMore() {
+        if (!hasMore) return
+        hasMore = false
+        feedLimit *= 2
+        listenToFeed()
+    }
+
+    private fun listenToFeed() {
+        val limit = feedLimit
+        feedListener?.cancel()
+        feedListener = viewModelScope.launch {
+            jobRepository.getOpenJobs(limit).collect { result ->
                 result.onSuccess { list ->
                     allJobsList = list
+                    hasMore = list.size >= limit
                     applyFiltersAndSearch()
                 }
                 result.onFailure { error ->
@@ -199,7 +224,11 @@ class JobFeedViewModel @Inject constructor(
                 !job.isExpired() && matchesSearch && matchesCategory && matchesDistrict && matchesWage && matchesDistance
             }
 
-            if (filtered.isEmpty()) {
+            if (filtered.isEmpty() && hasMore) {
+                // Nothing matches in the loaded page, but a later page might.
+                _uiState.value = JobFeedUiState.Loading
+                loadMore()
+            } else if (filtered.isEmpty()) {
                 _uiState.value = JobFeedUiState.Empty
             } else {
                 _uiState.value = JobFeedUiState.Success(filtered)
@@ -217,5 +246,9 @@ class JobFeedViewModel @Inject constructor(
     fun getDistrictsList(): List<String> {
         val list = allJobsList.map { it.district }.filter { it.isNotBlank() }.distinct().sorted()
         return listOf("All") + list
+    }
+
+    private companion object {
+        const val PAGE_SIZE = 50L
     }
 }

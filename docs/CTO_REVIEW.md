@@ -25,7 +25,8 @@ _Review date: 2026-12-04 · Scope: everything in `okalla_Mitra/` (about 8.7k lin
 | F7 job expiry | ✅ on the client (free tier): past-dated jobs are hidden from the feed and labelled EXPIRED for the farmer. A scheduled function can replace this once the project is on Blaze |
 | F12 withdraw | ✅ labourers can withdraw a PENDING application (with a confirmation dialog) |
 | F13 profile tab | ✅ real name and role, real stats (no fake rating), Edit profile, Share app; dead Language and Verification items removed |
-| F8, F10 | ⏳ next (geo/paginated feed, per-tab navigation) |
+| F8 feed | ✅ paginated: the server returns only open, upcoming jobs, soonest first, 50 then doubling on scroll. ⏳ geohash/district query once volume needs it |
+| F10 tabs | ✅ each tab creates its ViewModel on first open, so each role runs only its own listeners; back button returns to the home tab |
 
 ---
 

@@ -36,13 +36,7 @@ import com.okallamitra.app.features.auth.ui.ProfileSaveState
 import com.okallamitra.app.features.auth.ui.RoleSelectionScreen
 import com.okallamitra.app.features.dashboard.ui.DashboardScreen
 import com.okallamitra.app.features.dashboard.ui.DashboardViewModel
-import com.okallamitra.app.features.jobs.ui.CreateJobViewModel
-import com.okallamitra.app.features.jobs.ui.JobFeedViewModel
-import com.okallamitra.app.features.jobs.ui.FarmerJobsViewModel
-import com.okallamitra.app.features.applications.ui.LabourerApplicationsViewModel
-import com.okallamitra.app.features.applications.ui.FarmerApplicantsViewModel
 import com.okallamitra.app.features.notifications.ui.NotificationViewModel
-import com.okallamitra.app.features.contracts.ui.ContractViewModel
 import com.okallamitra.app.features.notifications.fcm.FcmTokenManager
 import com.okallamitra.app.features.profile.ui.FarmerProfileScreen
 import com.okallamitra.app.features.profile.ui.FarmerProfileViewModel
@@ -251,23 +245,11 @@ fun AppNavHost(
 
         composable(Screen.Dashboard.route) {
             val dashboardViewModel: DashboardViewModel = hiltViewModel()
-            val createJobViewModel: CreateJobViewModel = hiltViewModel()
-            val jobFeedViewModel: JobFeedViewModel = hiltViewModel()
-            val farmerJobsViewModel: FarmerJobsViewModel = hiltViewModel()
-            val labourerApplicationsViewModel: LabourerApplicationsViewModel = hiltViewModel()
-            val farmerApplicantsViewModel: FarmerApplicantsViewModel = hiltViewModel()
             val notificationViewModel: NotificationViewModel = hiltViewModel()
-            val contractViewModel: ContractViewModel = hiltViewModel()
             val deleteAccountViewModel: com.okallamitra.app.features.account.ui.DeleteAccountViewModel = hiltViewModel()
             DashboardScreen(
                 dashboardViewModel = dashboardViewModel,
-                createJobViewModel = createJobViewModel,
-                jobFeedViewModel = jobFeedViewModel,
-                farmerJobsViewModel = farmerJobsViewModel,
-                labourerApplicationsViewModel = labourerApplicationsViewModel,
-                farmerApplicantsViewModel = farmerApplicantsViewModel,
                 notificationViewModel = notificationViewModel,
-                contractViewModel = contractViewModel,
                 deleteAccountViewModel = deleteAccountViewModel,
                 onEditProfile = {
                     val role = dashboardViewModel.userProfile?.role?.lowercase()

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,9 +67,11 @@ import android.app.Activity
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
 
 @Composable
 fun CompactScreenHeader(
@@ -118,21 +121,24 @@ enum class DashboardTab {
 @Composable
 fun DashboardScreen(
     dashboardViewModel: DashboardViewModel,
-    createJobViewModel: CreateJobViewModel,
-    jobFeedViewModel: JobFeedViewModel,
-    farmerJobsViewModel: FarmerJobsViewModel,
-    labourerApplicationsViewModel: LabourerApplicationsViewModel,
-    farmerApplicantsViewModel: FarmerApplicantsViewModel,
     notificationViewModel: NotificationViewModel,
-    contractViewModel: ContractViewModel,
     deleteAccountViewModel: DeleteAccountViewModel,
     onEditProfile: () -> Unit,
     onLogout: () -> Unit,
     onAccountDeleted: () -> Unit
 ) {
-    var activeTab by remember { mutableStateOf(DashboardTab.PROFILE) }
     val userProfile = dashboardViewModel.userProfile
     val isFarmer = userProfile?.role?.lowercase() == "farmer"
+
+    val homeTab = when {
+        userProfile == null -> DashboardTab.PROFILE
+        isFarmer -> DashboardTab.MY_JOBS
+        else -> DashboardTab.JOB_FEED
+    }
+    // null = the role's home tab. Saved, so rotation or "Edit profile" returns to the same tab.
+    var selectedTab by rememberSaveable { mutableStateOf<DashboardTab?>(null) }
+    val activeTab = selectedTab ?: homeTab
+    BackHandler(enabled = activeTab != homeTab) { selectedTab = null }
 
     LaunchedEffect(Unit) {
         dashboardViewModel.loadUserProfileAndData()
@@ -148,13 +154,6 @@ fun DashboardScreen(
             ContextCompat.checkSelfPermission(dashContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
-
-    // Set default active tab based on role once loaded
-    LaunchedEffect(userProfile) {
-        if (userProfile != null) {
-            activeTab = if (isFarmer) DashboardTab.MY_JOBS else DashboardTab.JOB_FEED
         }
     }
 
@@ -180,7 +179,7 @@ fun DashboardScreen(
                         val selected = activeTab == tab
                         NavigationBarItem(
                             selected = selected,
-                            onClick = { activeTab = tab },
+                            onClick = { selectedTab = tab },
                             icon = {
                                 if (tab == DashboardTab.NOTIFICATIONS && unreadCount > 0) {
                                     BadgedBox(
@@ -248,21 +247,19 @@ fun DashboardScreen(
             if (dashboardViewModel.isProfileLoading) {
                 ShimmerListPlaceholder(count = 5, modifier = Modifier.padding(16.dp))
             } else {
+                // Each tab creates its ViewModel on first open, so a farmer never runs the labourer's
+                // feed, location request or listeners (and vice versa).
                 when (activeTab) {
                     DashboardTab.MY_JOBS -> FarmerJobsTab(
-                        viewModel = farmerJobsViewModel,
-                        applicantsViewModel = farmerApplicantsViewModel
+                        viewModel = hiltViewModel(),
+                        applicantsViewModel = hiltViewModel()
                     )
-                    DashboardTab.CREATE_JOB -> CreateJobTab(viewModel = createJobViewModel, onJobCreated = {
-                        farmerJobsViewModel.loadFarmerJobs()
-                        activeTab = DashboardTab.MY_JOBS
+                    DashboardTab.CREATE_JOB -> CreateJobTab(viewModel = hiltViewModel(), onJobCreated = {
+                        selectedTab = DashboardTab.MY_JOBS
                     })
-                    DashboardTab.JOB_FEED -> JobFeedTab(
-                        viewModel = jobFeedViewModel,
-                        onApplied = { labourerApplicationsViewModel.loadLabourerApplications() }
-                    )
-                    DashboardTab.MY_APPLICATIONS -> LabourerApplicationsTab(viewModel = labourerApplicationsViewModel)
-                    DashboardTab.CONTRACTS -> ContractsTab(viewModel = contractViewModel, isFarmer = isFarmer, dashboardViewModel = dashboardViewModel)
+                    DashboardTab.JOB_FEED -> JobFeedTab(viewModel = hiltViewModel())
+                    DashboardTab.MY_APPLICATIONS -> LabourerApplicationsTab(viewModel = hiltViewModel())
+                    DashboardTab.CONTRACTS -> ContractsTab(viewModel = hiltViewModel(), isFarmer = isFarmer, dashboardViewModel = dashboardViewModel)
                     DashboardTab.NOTIFICATIONS -> NotificationsTab(viewModel = notificationViewModel)
                     DashboardTab.PROFILE -> {
                         LaunchedEffect(Unit) { dashboardViewModel.refreshDisplayName() }
@@ -270,12 +267,7 @@ fun DashboardScreen(
                         userName = (if (isFarmer) dashboardViewModel.farmerProfile?.name else dashboardViewModel.labourerName)
                             ?.takeIf { it.isNotBlank() } ?: userProfile?.phone ?: "User",
                         userRole = if (isFarmer) "ರೈತ / Farmer" else "ಕಾರ್ಮಿಕ / Labourer",
-                        stats = profileStats(
-                            isFarmer = isFarmer,
-                            farmerJobs = farmerJobsViewModel,
-                            applications = labourerApplicationsViewModel,
-                            contracts = contractViewModel
-                        ),
+                        stats = if (userProfile == null) emptyList() else profileStats(isFarmer),
                         onEditProfile = onEditProfile,
                         onLogout = onLogout,
                         onDeleteAccount = { deleteAccountViewModel.start() }
@@ -290,10 +282,7 @@ fun DashboardScreen(
 // --- TAB 1 (LABOURER): REALTIME JOB FEED ---
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun JobFeedTab(
-    viewModel: JobFeedViewModel,
-    onApplied: () -> Unit
-) {
+fun JobFeedTab(viewModel: JobFeedViewModel) {
     val uiState by viewModel.uiState.collectAsState()
     var selectedJobForDetails by remember { mutableStateOf<Job?>(null) }
     var showFilters by remember { mutableStateOf(false) }
@@ -588,6 +577,15 @@ fun JobFeedTab(
                             }
                         }
                     }
+                    if (viewModel.hasMore) {
+                        item {
+                            // Reaching the end of the list asks for the next page.
+                            LaunchedEffect(viewModel.feedLimit) { viewModel.loadMore() }
+                            Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(color = PrimaryGreen)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -599,10 +597,7 @@ fun JobFeedTab(
             job = job,
             viewModel = viewModel,
             onDismiss = { selectedJobForDetails = null },
-            onAppliedSuccess = {
-                selectedJobForDetails = null
-                onApplied()
-            }
+            onAppliedSuccess = { selectedJobForDetails = null }
         )
     }
 }
@@ -843,20 +838,6 @@ fun LabourerApplicationsTab(viewModel: LabourerApplicationsViewModel) {
                                                 fontWeight = FontWeight.SemiBold
                                             )
                                         )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Box(
-                                            modifier = Modifier
-                                                .background(Color(0xFFFFF9E6), shape = RoundedCornerShape(4.dp))
-                                                .border(0.5.dp, Color(0xFFFFD700), shape = RoundedCornerShape(4.dp))
-                                                .padding(horizontal = 4.dp, vertical = 1.dp)
-                                        ) {
-                                            Text(
-                                                text = "★ 4.8",
-                                                color = Color(0xFFD4AF37),
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
                                     }
 
                                     Spacer(modifier = Modifier.height(8.dp))
@@ -1299,20 +1280,6 @@ fun JobApplicantsDialog(
                                                         fontWeight = FontWeight.Bold,
                                                         style = MaterialTheme.typography.bodyLarge
                                                     )
-                                                    // Rating badge
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .background(Color(0xFFFFF9E6), shape = RoundedCornerShape(4.dp))
-                                                            .border(0.5.dp, Color(0xFFFFD700), shape = RoundedCornerShape(4.dp))
-                                                            .padding(horizontal = 4.dp, vertical = 1.dp)
-                                                    ) {
-                                                        Text(
-                                                            text = "★ 4.8",
-                                                            color = Color(0xFFD4AF37),
-                                                            fontSize = 9.sp,
-                                                            fontWeight = FontWeight.Bold
-                                                        )
-                                                    }
                                                 }
                                                 Box(
                                                     modifier = Modifier
@@ -2578,19 +2545,14 @@ private fun FarmerContractActions(
     }
 }
 
-/** Real profile numbers, computed from data the dashboard already loads. */
+/** Real profile numbers, computed from the same ViewModels the tabs use. */
 @Composable
-private fun profileStats(
-    isFarmer: Boolean,
-    farmerJobs: FarmerJobsViewModel,
-    applications: LabourerApplicationsViewModel,
-    contracts: ContractViewModel
-): List<Pair<String, Int>> {
-    val contractState by contracts.uiState.collectAsState()
+private fun profileStats(isFarmer: Boolean): List<Pair<String, Int>> {
+    val contractState by hiltViewModel<ContractViewModel>().uiState.collectAsState()
     val contractList = (contractState as? ContractUiState.Success)?.contracts.orEmpty()
     val completed = contractList.count { it.contractStatus == Contract.STATUS_COMPLETED }
     return if (isFarmer) {
-        val jobsState by farmerJobs.uiState.collectAsState()
+        val jobsState by hiltViewModel<FarmerJobsViewModel>().uiState.collectAsState()
         val jobs = (jobsState as? FarmerJobsUiState.Success)?.jobs.orEmpty()
         listOf(
             "ತೆರೆದ ಕೆಲಸ\nOpen jobs" to jobs.count { it.status == Job.STATUS_OPEN && !it.isExpired() },
@@ -2598,7 +2560,7 @@ private fun profileStats(
             "ಮುಕ್ತಾಯ\nCompleted" to completed
         )
     } else {
-        val appsState by applications.uiState.collectAsState()
+        val appsState by hiltViewModel<LabourerApplicationsViewModel>().uiState.collectAsState()
         val apps = (appsState as? LabourerApplicationsUiState.Success)?.applications.orEmpty()
         listOf(
             "ಅರ್ಜಿಗಳು\nApplied" to apps.size,
