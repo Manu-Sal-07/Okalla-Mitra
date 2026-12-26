@@ -1,6 +1,7 @@
 package com.okallamitra.app.features.contracts.data.model
 
 import java.util.Date
+import java.util.concurrent.TimeUnit
 
 data class Contract(
     val contractId: String = "",
@@ -21,6 +22,7 @@ data class Contract(
     val farmerApproved: Boolean = false,
     val paymentStatus: String = "",
     val completionRequestedAt: Date? = null,
+    val workDoneAt: Date? = null,          // first completion request (server time); survives rejection
     val farmerApprovedAt: Date? = null,
     val paidAt: Date? = null,
     val createdAt: Date? = null,
@@ -33,7 +35,21 @@ data class Contract(
     /** Amount payable, tolerant of contracts created before totalAmount existed. */
     fun payableAmount(): Double = if (totalAmount > 0) totalAmount else agreedWage * durationDays.coerceAtLeast(1)
 
+    /**
+     * When the worker may rate a farmer who hasn't paid; null if that doesn't apply.
+     * firestore.rules enforces the same dates. ACTIVE counts because rejecting a request returns
+     * the contract there. PAID doesn't: the worker first says whether the money arrived.
+     */
+    fun unpaidRatingFrom(): Date? {
+        if (contractStatus !in listOf(STATUS_ACTIVE, STATUS_COMPLETION_REQUESTED, STATUS_PAYMENT_PENDING)) return null
+        val requested = workDoneAt?.time ?: return null
+        val jobEnd = jobDate?.let { it.time + TimeUnit.DAYS.toMillis(durationDays.toLong()) } ?: requested
+        return Date(maxOf(requested, jobEnd) + TimeUnit.DAYS.toMillis(UNPAID_WAIT_DAYS))
+    }
+
     companion object {
+        const val UNPAID_WAIT_DAYS = 7L
+
         const val STATUS_ACTIVE = "ACTIVE"
         const val STATUS_COMPLETION_REQUESTED = "COMPLETION_REQUESTED"
         const val STATUS_PAYMENT_PENDING = "PAYMENT_PENDING"

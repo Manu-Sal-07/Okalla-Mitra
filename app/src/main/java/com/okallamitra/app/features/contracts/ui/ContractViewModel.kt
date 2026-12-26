@@ -102,9 +102,9 @@ class ContractViewModel @Inject constructor(
         }
     }
 
-    fun requestCompletion(contractId: String) = runAction(
+    fun requestCompletion(contractId: String, firstRequest: Boolean) = runAction(
         contractId, tr("ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ", "Completion request sent")
-    ) { contractRepository.requestCompletion(contractId) }
+    ) { contractRepository.requestCompletion(contractId, firstRequest) }
 
     fun approveCompletion(contractId: String) = runAction(
         contractId, tr("ಅನುಮೋದಿಸಲಾಗಿದೆ. ಈಗ ಪಾವತಿಸಿ", "Approved. Please pay the worker now.")
