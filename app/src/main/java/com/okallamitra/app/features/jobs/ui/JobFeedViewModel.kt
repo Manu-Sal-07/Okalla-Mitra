@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.okallamitra.app.features.applications.data.model.JobApplication
 import com.okallamitra.app.features.applications.domain.ApplicationRepository
 import com.okallamitra.app.features.auth.domain.AuthRepository
+import com.okallamitra.app.features.blocks.domain.BlockRepository
 import com.okallamitra.app.features.jobs.data.model.Job
 import com.okallamitra.app.features.jobs.domain.JobRepository
 import com.okallamitra.app.features.location.LocationService
@@ -38,7 +39,8 @@ class JobFeedViewModel @Inject constructor(
     private val jobRepository: JobRepository,
     private val locationService: LocationService,
     private val applicationRepository: ApplicationRepository,
-    private val labourerRepository: LabourerRepository
+    private val labourerRepository: LabourerRepository,
+    private val blockRepository: BlockRepository
 ) : ViewModel() {
 
     private val TAG = "JobFeedViewModel"
@@ -47,6 +49,7 @@ class JobFeedViewModel @Inject constructor(
     val uiState: StateFlow<JobFeedUiState> = _uiState.asStateFlow()
 
     private var allJobsList = emptyList<Job>()
+    private var blockedFarmerIds = emptySet<String>()
     private var feedListener: kotlinx.coroutines.Job? = null
 
     /** How many jobs the feed currently asks the server for; doubles on each [loadMore]. */
@@ -80,6 +83,17 @@ class JobFeedViewModel @Inject constructor(
         requestLabourerLocation()
         loadAppliedJobs()
         loadLabourerProfile()
+        hideBlockedFarmers()
+    }
+
+    private fun hideBlockedFarmers() {
+        val uid = authRepository.getCurrentUser()?.uid ?: return
+        viewModelScope.launch {
+            blockRepository.blocksBy(uid).collect { blocks ->
+                blockedFarmerIds = blocks.map { it.blockedId }.toSet()
+                if (allJobsList.isNotEmpty()) applyFiltersAndSearch()
+            }
+        }
     }
 
     fun loadOpenJobs() {
@@ -222,7 +236,7 @@ class JobFeedViewModel @Inject constructor(
                     distance <= limit
                 }
 
-                !job.isExpired() && matchesSearch && matchesCategory && matchesDistrict && matchesWage && matchesDistance
+                !job.isExpired() && job.farmerId !in blockedFarmerIds && matchesSearch && matchesCategory && matchesDistrict && matchesWage && matchesDistance
             }
 
             if (filtered.isEmpty() && hasMore) {

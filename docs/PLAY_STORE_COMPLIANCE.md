@@ -42,7 +42,7 @@ firebase deploy --only hosting --project okkala-mitra
 - **Target audience:** 18+ only. The app is not designed for children.
 - **Ads:** No ads.
 - **Content rating questionnaire:** Utility/productivity. Users can communicate (phone calls initiated outside the app), so answer "Yes" to users interacting. No other sensitive content.
-- **User-generated content:** Yes: job posts and review comments. Comments have a **Report** button; reports land in the `reports` collection in the Firebase console. Check it regularly and delete abusive documents from `reviews`. Blocking a user is not built yet.
+- **User-generated content:** Yes: job posts and review comments. Comments have a **Report** button; reports land in the `reports` collection in the Firebase console. Check it regularly and delete abusive documents from `reviews`. Users can **block** each other from a job, an application or a contract. Reporting a job post or a user is not built yet.
 - **Financial features:** The app does **not** provide payments, loans or banking. It opens the user's own UPI app with the amount filled in, and records that a payment happened. Declare "My app doesn't provide any financial features" unless that changes.
 - **Government apps:** No.
 - **News apps:** No.

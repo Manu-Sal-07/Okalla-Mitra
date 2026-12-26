@@ -58,6 +58,9 @@ import com.okallamitra.app.features.contracts.data.model.Contract
 import com.okallamitra.app.features.account.ui.DeleteAccountDialog
 import com.okallamitra.app.features.account.ui.DeleteAccountViewModel
 import com.okallamitra.app.features.account.ui.LegalLinks
+import com.okallamitra.app.features.blocks.ui.BlockButton
+import com.okallamitra.app.features.blocks.ui.BlockViewModel
+import com.okallamitra.app.features.blocks.ui.BlockedUsersDialog
 import com.okallamitra.app.features.reviews.ui.RateContractSection
 import com.okallamitra.app.features.reviews.ui.RatingBadge
 import com.okallamitra.app.ui.theme.*
@@ -630,7 +633,7 @@ fun JobDetailsDialog(
             colors = CardDefaults.cardColors(containerColor = Color.White)
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
@@ -725,6 +728,9 @@ fun JobDetailsDialog(
                             }
                         )
                     }
+                }
+                if (!isOwnJob) {
+                    BlockButton(job.farmerId, job.farmerName, Modifier.fillMaxWidth(), onBlocked = onDismiss)
                 }
             }
         }
@@ -1201,6 +1207,7 @@ fun JobApplicantsDialog(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val applicantsContext = LocalContext.current
+    val blockViewModel: BlockViewModel = hiltViewModel()
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { Toast.makeText(applicantsContext, it, Toast.LENGTH_LONG).show() }
     }
@@ -1255,11 +1262,18 @@ fun JobApplicantsDialog(
                         }
                     }
                     is FarmerApplicantsUiState.Success -> {
+                        // Hired workers stay listed after a block: that contract still has to be settled.
+                        val applicants = state.applicants.filter {
+                            it.status == JobApplication.STATUS_ACCEPTED || !blockViewModel.isBlocked(it.labourerId)
+                        }
+                        if (applicants.isEmpty()) {
+                            Text(tr("ತೋರಿಸಲು ಅರ್ಜಿದಾರರಿಲ್ಲ", "No applicants to show."), color = TextSecondary)
+                        }
                         LazyColumn(
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
                         ) {
-                            itemsIndexed(state.applicants) { index, app ->
+                            itemsIndexed(applicants, key = { _, app -> app.applicationId }) { index, app ->
                                 var visible by remember { mutableStateOf(false) }
                                 LaunchedEffect(Unit) {
                                     visible = true
@@ -1368,6 +1382,7 @@ fun JobApplicantsDialog(
                                                     Text(tr("ಕಾರ್ಮಿಕರಿಗೆ ಕರೆ ಮಾಡಿ", "Call Labourer"), fontSize = 12.sp)
                                                 }
                                             }
+                                            BlockButton(app.labourerId, app.labourerName, Modifier.fillMaxWidth())
                                         }
                                     }
                                 }
@@ -1827,6 +1842,8 @@ fun ProfileTab(
     onDeleteAccount: () -> Unit
 ) {
     val profileContext = LocalContext.current
+    var showBlocked by remember { mutableStateOf(false) }
+    if (showBlocked) BlockedUsersDialog(onDismiss = { showBlocked = false })
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1985,6 +2002,12 @@ fun ProfileTab(
                         }
                         profileContext.startActivity(Intent.createChooser(share, tr("ಒಕ್ಕಲ ಮಿತ್ರ ಹಂಚಿ", "Share Okalla Mitra")))
                     }
+                )
+                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.LightGray.copy(alpha = 0.5f)))
+                ProfileOptionItem(
+                    icon = Icons.Default.Block,
+                    title = tr("ನಿರ್ಬಂಧಿಸಿದವರು", "Blocked people"),
+                    onClick = { showBlocked = true }
                 )
                 Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.LightGray.copy(alpha = 0.5f)))
                 ProfileOptionItem(
@@ -2397,6 +2420,11 @@ fun ContractsTab(viewModel: ContractViewModel, isFarmer: Boolean, dashboardViewM
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
+                    BlockButton(
+                        userId = if (isFarmer) contract.labourerId else contract.farmerId,
+                        name = if (isFarmer) contract.labourerName else contract.farmerName,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     TextButton(onClick = { selectedContract = null }, modifier = Modifier.fillMaxWidth()) {
                         Text(tr("ಮುಚ್ಚಿ", "Close"), color = TextSecondary)
                     }

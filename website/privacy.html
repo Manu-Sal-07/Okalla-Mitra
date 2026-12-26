@@ -34,6 +34,7 @@ labourers find and apply for that work nearby. For any privacy question or reque
   <tr><td><strong>Jobs, applications and contracts</strong>: job posts, who applied, who was hired, work status, agreed wage and duration</td><td>To run the job marketplace and keep a record both sides can see.</td></tr>
   <tr><td><strong>Payment records</strong>: amount, method (UPI or cash), optional UPI reference number, and whether the labourer confirmed receipt</td><td>To keep a clear record of what was paid. <strong>We never see or store bank account numbers, card numbers or UPI PINs.</strong> Money moves directly between farmer and labourer in their own UPI app or in cash.</td></tr>
   <tr><td><strong>Ratings and reviews</strong>: the stars and optional comment you give someone after a completed job (or, if you are a labourer, a farmer who has not paid you), and any review you report</td><td>To help farmers and labourers decide who to work with, and to remove abusive reviews.</td></tr>
+  <tr><td><strong>People you block</strong>: their name and account ID</td><td>To stop new work between you and to show you your blocked list. Only you can see it in the app, and we do not tell the other person.</td></tr>
   <tr><td><strong>Notifications data</strong>: a push-notification token for your device and the in-app alerts sent to you</td><td>To tell you about new applications, acceptances and payments.</td></tr>
   <tr><td><strong>App diagnostics</strong>: crash reports and basic usage events (device model, Android version, app version, screens used)</td><td>To fix crashes and improve the app. Collected through Google Firebase Crashlytics and Google Analytics for Firebase.</td></tr>
 </table>
@@ -53,10 +54,10 @@ labourers find and apply for that work nearby. For any privacy question or reque
 <h2>4. How long we keep it</h2>
 <ul>
   <li>Your account, profile, job posts, applications and alerts are kept until you delete your account.</li>
-  <li>When you delete your account, we delete your profile, sign-in record, open job posts, applications, alerts, and the reviews and reports you wrote right away, from inside the app.
+  <li>When you delete your account, we delete your profile, sign-in record, open job posts, applications, alerts, blocked list, and the reviews and reports you wrote right away, from inside the app.
       Requests made through the <a href="/delete-account">web form</a> are completed within 30 days.</li>
   <li><strong>Completed contracts and payment records are kept for up to 3 years</strong> after the work ends, because the other party relies on them and we may need them to resolve disputes or meet legal requirements. They contain the names of both parties, the job title, the amounts and the dates.</li>
-  <li>Reviews that <strong>other people wrote about you</strong> are not deleted with your account. They are no longer shown on a profile. To have one erased, write to us.</li>
+  <li>Reviews that <strong>other people wrote about you</strong> are not deleted with your account. They are no longer shown on a profile. To have one erased, write to us. If someone blocked you, your name also stays in their private blocked list until they remove it.</li>
   <li>Crash reports are kept for up to 90 days, and analytics data for up to 14 months, by Google Firebase.</li>
 </ul>
 
@@ -65,6 +66,7 @@ labourers find and apply for that work nearby. For any privacy question or reque
   <li><strong>Access and correct:</strong> you can view and edit your profile at any time in the app.</li>
   <li><strong>Location:</strong> you can deny or turn off location permission in Android settings and type your village/taluk/district instead.</li>
   <li><strong>Notifications:</strong> you can turn notifications off in Android settings.</li>
+  <li><strong>Block:</strong> you can block someone from a job, an application or a contract, and unblock them from <em>Profile → Blocked people</em>.</li>
   <li><strong>Delete:</strong> in the app go to <em>Profile → Delete my account</em>, or follow the steps at <a href="/delete-account">okkala-mitra.web.app/delete-account</a>.</li>
   <li>Under India's Digital Personal Data Protection Act, 2023 you may also ask us to tell you what personal data we hold about you, correct or erase it, or raise a grievance. Write to <a href="mailto:__CONTACT_EMAIL__">__CONTACT_EMAIL__</a>. We reply within 30 days.</li>
 </ul>
