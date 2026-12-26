@@ -32,10 +32,13 @@ class JobRepositoryImpl @Inject constructor(
         awaitClose()
     }
 
-    override fun getOpenJobs(): Flow<Result<List<Job>>> = callbackFlow {
+    override fun getOpenJobs(limit: Long): Flow<Result<List<Job>>> = callbackFlow {
         Log.d(TAG, "Listening to open jobs...")
         val listener = firestore.collection("jobs")
             .whereEqualTo("status", Job.STATUS_OPEN)
+            .whereGreaterThanOrEqualTo("jobDate", Job.startOfDay(java.util.Date()))
+            .orderBy("jobDate")
+            .limit(limit)
             .addSnapshotListener { snapshot, exception ->
                 if (exception != null) {
                     Log.e(TAG, "Error listening to open jobs", exception)

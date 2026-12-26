@@ -36,13 +36,7 @@ import com.okallamitra.app.features.auth.ui.ProfileSaveState
 import com.okallamitra.app.features.auth.ui.RoleSelectionScreen
 import com.okallamitra.app.features.dashboard.ui.DashboardScreen
 import com.okallamitra.app.features.dashboard.ui.DashboardViewModel
-import com.okallamitra.app.features.jobs.ui.CreateJobViewModel
-import com.okallamitra.app.features.jobs.ui.JobFeedViewModel
-import com.okallamitra.app.features.jobs.ui.FarmerJobsViewModel
-import com.okallamitra.app.features.applications.ui.LabourerApplicationsViewModel
-import com.okallamitra.app.features.applications.ui.FarmerApplicantsViewModel
 import com.okallamitra.app.features.notifications.ui.NotificationViewModel
-import com.okallamitra.app.features.contracts.ui.ContractViewModel
 import com.okallamitra.app.features.notifications.fcm.FcmTokenManager
 import com.okallamitra.app.features.profile.ui.FarmerProfileScreen
 import com.okallamitra.app.features.profile.ui.FarmerProfileViewModel
@@ -221,8 +215,11 @@ fun AppNavHost(
                     navController.popBackStack()
                 },
                 onNavigateToDashboard = {
-                    navController.navigate(Screen.Dashboard.route) {
-                        popUpTo(Screen.FarmerProfileInput.route) { inclusive = true }
+                    // Editing from the Profile tab: go back to the existing dashboard.
+                    if (!navController.popBackStack(Screen.Dashboard.route, false)) {
+                        navController.navigate(Screen.Dashboard.route) {
+                            popUpTo(Screen.FarmerProfileInput.route) { inclusive = true }
+                        }
                     }
                 }
             )
@@ -236,8 +233,11 @@ fun AppNavHost(
                     navController.popBackStack()
                 },
                 onNavigateToDashboard = {
-                    navController.navigate(Screen.Dashboard.route) {
-                        popUpTo(Screen.LabourerProfileInput.route) { inclusive = true }
+                    // Editing from the Profile tab: go back to the existing dashboard.
+                    if (!navController.popBackStack(Screen.Dashboard.route, false)) {
+                        navController.navigate(Screen.Dashboard.route) {
+                            popUpTo(Screen.LabourerProfileInput.route) { inclusive = true }
+                        }
                     }
                 }
             )
@@ -245,24 +245,18 @@ fun AppNavHost(
 
         composable(Screen.Dashboard.route) {
             val dashboardViewModel: DashboardViewModel = hiltViewModel()
-            val createJobViewModel: CreateJobViewModel = hiltViewModel()
-            val jobFeedViewModel: JobFeedViewModel = hiltViewModel()
-            val farmerJobsViewModel: FarmerJobsViewModel = hiltViewModel()
-            val labourerApplicationsViewModel: LabourerApplicationsViewModel = hiltViewModel()
-            val farmerApplicantsViewModel: FarmerApplicantsViewModel = hiltViewModel()
             val notificationViewModel: NotificationViewModel = hiltViewModel()
-            val contractViewModel: ContractViewModel = hiltViewModel()
             val deleteAccountViewModel: com.okallamitra.app.features.account.ui.DeleteAccountViewModel = hiltViewModel()
             DashboardScreen(
                 dashboardViewModel = dashboardViewModel,
-                createJobViewModel = createJobViewModel,
-                jobFeedViewModel = jobFeedViewModel,
-                farmerJobsViewModel = farmerJobsViewModel,
-                labourerApplicationsViewModel = labourerApplicationsViewModel,
-                farmerApplicantsViewModel = farmerApplicantsViewModel,
                 notificationViewModel = notificationViewModel,
-                contractViewModel = contractViewModel,
                 deleteAccountViewModel = deleteAccountViewModel,
+                onEditProfile = {
+                    val role = dashboardViewModel.userProfile?.role?.lowercase()
+                    navController.navigate(
+                        if (role == "farmer") Screen.FarmerProfileInput.route else Screen.LabourerProfileInput.route
+                    )
+                },
                 onAccountDeleted = {
                     authViewModel.logout()
                     navController.navigate(Screen.Login.route) {

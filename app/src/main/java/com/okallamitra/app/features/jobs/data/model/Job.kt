@@ -24,7 +24,18 @@ data class Job(
     val updatedAt: Date? = null,
     val status: String = STATUS_OPEN
 ) {
+    /** A job whose start date is before today can no longer be applied to. */
+    fun isExpired(now: Date = Date()): Boolean = jobDate?.before(startOfDay(now)) ?: false
+
     companion object {
+        fun startOfDay(d: Date): Date = java.util.Calendar.getInstance().apply {
+            time = d
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }.time
+
         const val STATUS_OPEN = "OPEN"
         const val STATUS_FILLED = "FILLED"
         const val STATUS_COMPLETED = "COMPLETED"
