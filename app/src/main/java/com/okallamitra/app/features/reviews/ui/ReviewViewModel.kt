@@ -59,11 +59,6 @@ class ReviewViewModel @Inject constructor(
         }
     }
 
-    fun report(review: Review, onDone: (Boolean) -> Unit) {
-        val uid = currentUserId ?: return
-        launchLogged("report review", onDone) { reviewRepository.report(review, uid) }
-    }
-
     private fun launchLogged(what: String, onDone: (Boolean) -> Unit = {}, block: suspend () -> Unit) {
         viewModelScope.launch {
             val ok = try {

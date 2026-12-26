@@ -287,15 +287,36 @@ describe('reviews', () => {
     await assertFails(deleteDoc(doc(db(LABOURER), 'reviews', `${appId}_${FARMER}`)));
     await assertSucceeds(deleteDoc(doc(db(FARMER), 'reviews', `${appId}_${FARMER}`)));
   });
-  it('a review can be reported as yourself; only the reporter can find or delete the report', async () => {
-    await send(FARMER, review(FARMER, LABOURER));
-    const reviewId = `${appId}_${FARMER}`;
-    const report = (uid) => ({ reviewId, reporterId: uid, createdAt: serverTimestamp() });
-    const id = `${reviewId}_${LABOURER}`;
-    await assertSucceeds(setDoc(doc(db(LABOURER), 'reports', id), report(LABOURER)));
-    await assertSucceeds(setDoc(doc(db(LABOURER), 'reports', id), report(LABOURER)));
-    await assertFails(setDoc(doc(db(OTHER), 'reports', `${reviewId}_${OTHER}`), report(LABOURER)));
-    await assertFails(getDoc(doc(db(FARMER), 'reports', id)));
+});
+
+describe('reports', () => {
+  const report = (targetType, targetId, extra = {}) => ({
+    targetType, targetId, reporterId: LABOURER, reason: 'FRAUD', details: '', createdAt: serverTimestamp(), ...extra,
+  });
+  const send = (uid, r) => setDoc(doc(db(uid), 'reports', `${r.targetType}_${r.targetId}_${uid}`), r);
+  beforeEach(async () => seed(async (fs) => {
+    await setDoc(doc(fs, 'jobs', 'job1'), openJob);
+    await setDoc(doc(fs, 'reviews', 'r1'), { reviewerId: FARMER, targetId: LABOURER, rating: 1 });
+  }));
+
+  for (const [type, id] of [['job', 'job1'], ['user', FARMER], ['review', 'r1']]) {
+    it(`can report a ${type}, and send it again`, async () => {
+      await assertSucceeds(send(LABOURER, report(type, id)));
+      await assertSucceeds(send(LABOURER, report(type, id, { reason: 'OTHER', details: 'more' })));
+      await assertFails(send(LABOURER, report(type, 'missing')));
+    });
+  }
+  it('cannot report as someone else, yourself, an unknown type or reason, or with long details', async () => {
+    await assertFails(send(OTHER, report('job', 'job1')));
+    await assertFails(send(LABOURER, report('user', LABOURER)));
+    await assertFails(send(LABOURER, report('contract', 'job1')));
+    await assertFails(send(LABOURER, report('job', 'job1', { reason: 'BORED' })));
+    await assertFails(send(LABOURER, report('job', 'job1', { details: 'x'.repeat(301) })));
+  });
+  it('only the reporter can find or delete a report, not the person reported', async () => {
+    await send(LABOURER, report('user', FARMER));
+    await assertFails(getDoc(doc(db(FARMER), 'reports', `user_${FARMER}_${LABOURER}`)));
+    await assertFails(getDocs(query(collection(db(FARMER), 'reports'), where('targetId', '==', FARMER))));
     const mine = await assertSucceeds(getDocs(query(collection(db(LABOURER), 'reports'), where('reporterId', '==', LABOURER))));
     await assertSucceeds(deleteDoc(mine.docs[0].ref));
   });

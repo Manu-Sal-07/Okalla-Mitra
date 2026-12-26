@@ -38,6 +38,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.okallamitra.app.features.reports.data.model.Report
+import com.okallamitra.app.features.reports.ui.ReportButton
 import com.okallamitra.app.features.reviews.data.model.Review
 import com.okallamitra.app.features.reviews.domain.ReviewRepository
 import com.okallamitra.app.i18n.AppLanguage
@@ -88,7 +90,6 @@ fun RatingBadge(
 
 @Composable
 private fun ReviewsDialog(reviews: List<Review>, viewModel: ReviewViewModel, onDismiss: () -> Unit) {
-    val context = LocalContext.current
     val dateFormatter = remember { SimpleDateFormat("dd MMM yyyy", AppLanguage.locale) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -119,16 +120,12 @@ private fun ReviewsDialog(reviews: List<Review>, viewModel: ReviewViewModel, onD
                         if (review.comment.isNotBlank() || review.unpaid) {
                             if (review.comment.isNotBlank()) Text(review.comment, style = MaterialTheme.typography.bodyMedium)
                             if (review.reviewerId != viewModel.currentUserId) {
-                                TextButton(
-                                    onClick = {
-                                        viewModel.report(review) { ok ->
-                                            val message = if (ok) tr("ವರದಿ ಮಾಡಲಾಗಿದೆ. ನಾವು ಪರಿಶೀಲಿಸುತ್ತೇವೆ.", "Reported. We will look into it.")
-                                            else tr("ವರದಿ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", "Couldn't send the report. Please try again.")
-                                            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-                                        }
-                                    },
+                                ReportButton(
+                                    targetType = Report.TYPE_REVIEW,
+                                    targetId = Review.idFor(review.contractId, review.reviewerId),
+                                    text = tr("ವಿಮರ್ಶೆ ವರದಿ ಮಾಡಿ", "Report review"),
                                     modifier = Modifier.align(Alignment.End)
-                                ) { Text(tr("ವರದಿ ಮಾಡಿ", "Report"), color = TextSecondary) }
+                                )
                             }
                         }
                         HorizontalDivider()

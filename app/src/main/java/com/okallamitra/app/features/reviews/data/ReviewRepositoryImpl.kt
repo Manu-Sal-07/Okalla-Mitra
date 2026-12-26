@@ -36,15 +36,4 @@ class ReviewRepositoryImpl @Inject constructor(
             .orderBy("createdAt", Query.Direction.DESCENDING)
             .limit(ReviewRepository.LATEST)
             .get().await().toObjects(Review::class.java)
-
-    override suspend fun report(review: Review, reporterId: String) {
-        val reviewId = Review.idFor(review.contractId, review.reviewerId)
-        firestore.collection("reports").document("${reviewId}_$reporterId").set(
-            mapOf(
-                "reviewId" to reviewId,
-                "reporterId" to reporterId,
-                "createdAt" to FieldValue.serverTimestamp()
-            )
-        ).await()
-    }
 }
