@@ -29,7 +29,7 @@ firebase deploy --only hosting --project okkala-mitra
 | Personal info → **Other info** (age, gender, skills, experience, farm size/crop) | Yes | No | Required | App functionality |
 | Financial info → **Other financial info** (UPI ID, wage, payment records) | Yes | No | UPI ID optional | App functionality |
 | Location → **Precise location** | Yes | No | Optional (user can type the location instead) | App functionality |
-| App activity → **Other user-generated content** (job posts, applications, ratings and review comments) | Yes | No | Required | App functionality |
+| App activity → **Other user-generated content** (job posts, applications, ratings and review comments, reports) | Yes | No | Required | App functionality |
 | App activity → **App interactions** | Yes | No | Required | Analytics |
 | App info and performance → **Crash logs**, **Diagnostics** | Yes | No | Required | Analytics |
 | Device or other IDs → **Device or other IDs** (FCM token, Firebase installation ID) | Yes | No | Required | App functionality (notifications), Analytics |
@@ -42,7 +42,7 @@ firebase deploy --only hosting --project okkala-mitra
 - **Target audience:** 18+ only. The app is not designed for children.
 - **Ads:** No ads.
 - **Content rating questionnaire:** Utility/productivity. Users can communicate (phone calls initiated outside the app), so answer "Yes" to users interacting. No other sensitive content.
-- **User-generated content:** Yes: job posts and review comments. Comments have a **Report** button; reports land in the `reports` collection in the Firebase console. Check it regularly and delete abusive documents from `reviews`. Users can **block** each other from a job, an application or a contract. Reporting a job post or a user is not built yet.
+- **User-generated content:** Yes: job posts and review comments. Job posts, people and reviews can each be **reported** with a reason. Reports land in the `reports` collection in the Firebase console: `targetType` and `targetId` give the document in `jobs`, `users` or `reviews`. Check it regularly. Remove a bad job by setting its `status` to `CANCELLED`, delete a bad review, and disable a bad account under Authentication. Delete the report once handled. Users can **block** each other from a job, an application or a contract.
 - **Financial features:** The app does **not** provide payments, loans or banking. It opens the user's own UPI app with the amount filled in, and records that a payment happened. Declare "My app doesn't provide any financial features" unless that changes.
 - **Government apps:** No.
 - **News apps:** No.

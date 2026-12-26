@@ -31,6 +31,8 @@ import com.okallamitra.app.features.payments.domain.PaymentRepository
 import com.okallamitra.app.features.payments.data.PaymentRepositoryImpl
 import com.okallamitra.app.features.blocks.data.BlockRepositoryImpl
 import com.okallamitra.app.features.blocks.domain.BlockRepository
+import com.okallamitra.app.features.reports.data.ReportRepositoryImpl
+import com.okallamitra.app.features.reports.domain.ReportRepository
 import com.okallamitra.app.features.reviews.data.ReviewRepositoryImpl
 import com.okallamitra.app.features.reviews.domain.ReviewRepository
 
@@ -115,6 +117,12 @@ abstract class RepositoryModule {
     abstract fun bindBlockRepository(
         blockRepositoryImpl: BlockRepositoryImpl
     ): BlockRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindReportRepository(
+        reportRepositoryImpl: ReportRepositoryImpl
+    ): ReportRepository
 }
 
 @Module

@@ -61,6 +61,8 @@ import com.okallamitra.app.features.account.ui.LegalLinks
 import com.okallamitra.app.features.blocks.ui.BlockButton
 import com.okallamitra.app.features.blocks.ui.BlockViewModel
 import com.okallamitra.app.features.blocks.ui.BlockedUsersDialog
+import com.okallamitra.app.features.reports.data.model.Report
+import com.okallamitra.app.features.reports.ui.ReportButton
 import com.okallamitra.app.features.reviews.ui.RateContractSection
 import com.okallamitra.app.features.reviews.ui.RatingBadge
 import com.okallamitra.app.ui.theme.*
@@ -730,6 +732,7 @@ fun JobDetailsDialog(
                     }
                 }
                 if (!isOwnJob) {
+                    ReportButton(Report.TYPE_JOB, job.jobId, tr("ಈ ಕೆಲಸವನ್ನು ವರದಿ ಮಾಡಿ", "Report this job"), Modifier.fillMaxWidth())
                     BlockButton(job.farmerId, job.farmerName, Modifier.fillMaxWidth(), onBlocked = onDismiss)
                 }
             }
@@ -1382,6 +1385,7 @@ fun JobApplicantsDialog(
                                                     Text(tr("ಕಾರ್ಮಿಕರಿಗೆ ಕರೆ ಮಾಡಿ", "Call Labourer"), fontSize = 12.sp)
                                                 }
                                             }
+                                            ReportButton(Report.TYPE_USER, app.labourerId, tr("${app.labourerName} ಅವರ ಬಗ್ಗೆ ವರದಿ ಮಾಡಿ", "Report ${app.labourerName}"), Modifier.fillMaxWidth())
                                             BlockButton(app.labourerId, app.labourerName, Modifier.fillMaxWidth())
                                         }
                                     }
@@ -2420,11 +2424,10 @@ fun ContractsTab(viewModel: ContractViewModel, isFarmer: Boolean, dashboardViewM
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
-                    BlockButton(
-                        userId = if (isFarmer) contract.labourerId else contract.farmerId,
-                        name = if (isFarmer) contract.labourerName else contract.farmerName,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    val otherId = if (isFarmer) contract.labourerId else contract.farmerId
+                    val otherName = if (isFarmer) contract.labourerName else contract.farmerName
+                    ReportButton(Report.TYPE_USER, otherId, tr("$otherName ಅವರ ಬಗ್ಗೆ ವರದಿ ಮಾಡಿ", "Report $otherName"), Modifier.fillMaxWidth())
+                    BlockButton(otherId, otherName, Modifier.fillMaxWidth())
                     TextButton(onClick = { selectedContract = null }, modifier = Modifier.fillMaxWidth()) {
                         Text(tr("ಮುಚ್ಚಿ", "Close"), color = TextSecondary)
                     }

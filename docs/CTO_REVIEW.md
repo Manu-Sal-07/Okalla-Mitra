@@ -28,7 +28,7 @@ _Review date: 2026-12-04 · Scope: everything in `okalla_Mitra/` (about 8.7k lin
 | F8 feed | ✅ paginated: the server returns only open, upcoming jobs, soonest first, 50 then doubling on scroll. ⏳ geohash/district query once volume needs it |
 | 4.3 language switch | ✅ Kannada by default, English via the login, role and Profile screens; the choice is saved. Text uses `tr("ಕನ್ನಡ", "English")` in code; move to `strings.xml` when a third language is added. ⏳ TTS, voice search, large-font check |
 | §5 ratings and reviews | ✅ 1–5 stars plus an optional comment, both sides, only after a completed contract; shown on job details, applicants and Profile; Report button. A worker still unpaid 7 days after the work can rate the farmer; that review is marked "not paid" and removed once they confirm payment |
-| §5 block / report | ✅ Blocking, enforced in the rules: no new applications, hiring or alerts between the two; existing contracts continue. ✅ Reporting reviews. ⏳ reporting a job post or a user |
+| §5 block / report | ✅ Blocking, enforced in the rules: no new applications, hiring or alerts between the two; existing contracts continue. ✅ Reporting job posts, people and reviews, with a reason. ⏳ admin screen (reports are read in the Firebase console) |
 | F10 tabs | ✅ each tab creates its ViewModel on first open, so each role runs only its own listeners; back button returns to the home tab |
 
 ---

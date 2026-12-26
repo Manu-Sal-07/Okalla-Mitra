@@ -227,14 +227,23 @@ service cloud.firestore {
       allow delete: if signedIn() && before().reviewerId == uid();
     }
 
-    // ---------- reports (flagged reviews; admins read them in the Firebase console) ----------
+    // ---------- reports (admins read them in the Firebase console) ----------
+    // Doc id is "<targetType>_<targetId>_<reporterId>": reporting again replaces the first report.
     match /reports/{reportId} {
+      function targetExists() {
+        return (after().targetType == 'job' && exists(/databases/$(database)/documents/jobs/$(after().targetId)))
+               || (after().targetType == 'review' && exists(/databases/$(database)/documents/reviews/$(after().targetId)))
+               || (after().targetType == 'user' && after().targetId != uid()
+                   && exists(/databases/$(database)/documents/users/$(after().targetId)));
+      }
       allow create, update: if signedIn()
-                    && after().keys().hasOnly(['reviewId', 'reporterId', 'createdAt'])
+                    && after().keys().hasOnly(['targetType', 'targetId', 'reporterId', 'reason', 'details', 'createdAt'])
                     && after().reporterId == uid()
-                    && reportId == after().reviewId + '_' + uid()
+                    && reportId == after().targetType + '_' + after().targetId + '_' + uid()
+                    && after().reason in ['FRAUD', 'ABUSE', 'FALSE_INFO', 'UNDERAGE', 'OTHER']
+                    && after().details is string && after().details.size() <= 300
                     && after().createdAt == request.time
-                    && exists(/databases/$(database)/documents/reviews/$(after().reviewId));
+                    && targetExists();
       allow read, delete: if signedIn() && before().reporterId == uid();
     }
 
