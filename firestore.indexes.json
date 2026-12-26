@@ -91,7 +91,7 @@
           "order": "ASCENDING"
         },
         {
-          "fieldPath": "rating",
+          "fieldPath": "createdAt",
           "order": "DESCENDING"
         }
       ]

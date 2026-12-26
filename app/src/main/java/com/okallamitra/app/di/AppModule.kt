@@ -29,6 +29,8 @@ import com.okallamitra.app.features.contracts.domain.ContractRepository
 import com.okallamitra.app.features.contracts.data.ContractRepositoryImpl
 import com.okallamitra.app.features.payments.domain.PaymentRepository
 import com.okallamitra.app.features.payments.data.PaymentRepositoryImpl
+import com.okallamitra.app.features.reviews.data.ReviewRepositoryImpl
+import com.okallamitra.app.features.reviews.domain.ReviewRepository
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -99,6 +101,12 @@ abstract class RepositoryModule {
     abstract fun bindPaymentRepository(
         paymentRepositoryImpl: PaymentRepositoryImpl
     ): PaymentRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindReviewRepository(
+        reviewRepositoryImpl: ReviewRepositoryImpl
+    ): ReviewRepository
 }
 
 @Module

@@ -5,7 +5,7 @@ import {
   initializeTestEnvironment, assertSucceeds, assertFails,
 } from '@firebase/rules-unit-testing';
 import {
-  doc, getDoc, setDoc, updateDoc, deleteDoc, runTransaction, collection, query, where, getDocs, orderBy, limit,
+  doc, getDoc, setDoc, updateDoc, deleteDoc, runTransaction, collection, query, where, getDocs, orderBy, limit, serverTimestamp,
 } from 'firebase/firestore';
 
 const FARMER = 'farmer1';
@@ -192,6 +192,56 @@ describe('accept -> contract -> payment flow', () => {
   it('strangers cannot read the contract', async () => {
     await assertSucceeds(accept(db(FARMER)));
     await assertFails(getDoc(doc(db(OTHER), 'contracts', appId)));
+  });
+});
+
+describe('reviews', () => {
+  const contract = { contractId: appId, farmerId: FARMER, labourerId: LABOURER, contractStatus: 'COMPLETED' };
+  const review = (from, to, extra = {}) => ({
+    contractId: appId, reviewerId: from, targetId: to, rating: 5, comment: 'Good', createdAt: serverTimestamp(), ...extra,
+  });
+  const send = (uid, data, id = `${appId}_${uid}`) => setDoc(doc(db(uid), 'reviews', id), data);
+  beforeEach(async () => seed((fs) => setDoc(doc(fs, 'contracts', appId), contract)));
+
+  it('both sides can review each other once, and nobody can edit a review', async () => {
+    await assertSucceeds(send(FARMER, review(FARMER, LABOURER)));
+    await assertSucceeds(send(LABOURER, review(LABOURER, FARMER)));
+    await assertFails(send(FARMER, review(FARMER, LABOURER, { rating: 1 })));
+    await assertFails(send(FARMER, review(FARMER, LABOURER), 'second'));
+  });
+  it('no review before the contract is completed', async () => {
+    await seed((fs) => updateDoc(doc(fs, 'contracts', appId), { contractStatus: 'PAID' }));
+    await assertFails(send(LABOURER, review(LABOURER, FARMER)));
+  });
+  it('strangers cannot review, and a party cannot rate themselves or a third person', async () => {
+    await assertFails(send(OTHER, review(OTHER, FARMER)));
+    await assertFails(send(FARMER, review(FARMER, FARMER)));
+    await assertFails(send(FARMER, review(FARMER, OTHER)));
+  });
+  it('rating must be 1-5, comment at most 300 characters, time set by the server', async () => {
+    await assertFails(send(FARMER, review(FARMER, LABOURER, { rating: 6 })));
+    await assertFails(send(FARMER, review(FARMER, LABOURER, { comment: 'x'.repeat(301) })));
+    await assertFails(send(FARMER, review(FARMER, LABOURER, { createdAt: new Date(2030, 0, 1) })));
+  });
+  it('anyone signed in can list reviews about a user; only the author can delete one', async () => {
+    await send(FARMER, review(FARMER, LABOURER));
+    const snap = await assertSucceeds(getDocs(query(collection(db(OTHER), 'reviews'),
+      where('targetId', '==', LABOURER), orderBy('createdAt', 'desc'), limit(20))));
+    assert.equal(snap.size, 1);
+    await assertFails(deleteDoc(doc(db(LABOURER), 'reviews', `${appId}_${FARMER}`)));
+    await assertSucceeds(deleteDoc(doc(db(FARMER), 'reviews', `${appId}_${FARMER}`)));
+  });
+  it('a review can be reported as yourself; only the reporter can find or delete the report', async () => {
+    await send(FARMER, review(FARMER, LABOURER));
+    const reviewId = `${appId}_${FARMER}`;
+    const report = (uid) => ({ reviewId, reporterId: uid, createdAt: serverTimestamp() });
+    const id = `${reviewId}_${LABOURER}`;
+    await assertSucceeds(setDoc(doc(db(LABOURER), 'reports', id), report(LABOURER)));
+    await assertSucceeds(setDoc(doc(db(LABOURER), 'reports', id), report(LABOURER)));
+    await assertFails(setDoc(doc(db(OTHER), 'reports', `${reviewId}_${OTHER}`), report(LABOURER)));
+    await assertFails(getDoc(doc(db(FARMER), 'reports', id)));
+    const mine = await assertSucceeds(getDocs(query(collection(db(LABOURER), 'reports'), where('reporterId', '==', LABOURER))));
+    await assertSucceeds(deleteDoc(mine.docs[0].ref));
   });
 });
 

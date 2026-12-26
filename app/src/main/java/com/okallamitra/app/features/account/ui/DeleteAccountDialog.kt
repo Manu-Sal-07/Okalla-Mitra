@@ -91,9 +91,9 @@ fun DeleteAccountDialog(viewModel: DeleteAccountViewModel, onDeleted: () -> Unit
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(tr("ಇವು ಅಳಿಸಲಾಗುತ್ತವೆ", "This deletes:"), fontWeight = FontWeight.Bold)
-                    Text(tr("• ನಿಮ್ಮ ಲಾಗಿನ್ ಮತ್ತು ಪ್ರೊಫೈಲ್\n• ಕೆಲಸದ ಪೋಸ್ಟ್‌ಗಳು ಮತ್ತು ಅರ್ಜಿಗಳು\n• ಅಧಿಸೂಚನೆಗಳು", "• Your login and profile\n• Job posts and applications\n• Your alerts"))
+                    Text(tr("• ನಿಮ್ಮ ಲಾಗಿನ್ ಮತ್ತು ಪ್ರೊಫೈಲ್\n• ಕೆಲಸದ ಪೋಸ್ಟ್‌ಗಳು ಮತ್ತು ಅರ್ಜಿಗಳು\n• ಅಧಿಸೂಚನೆಗಳು\n• ನೀವು ಬರೆದ ವಿಮರ್ಶೆಗಳು", "• Your login and profile\n• Job posts and applications\n• Your alerts\n• Reviews you wrote"))
                     Text(
-                        tr("ಪೂರ್ಣಗೊಂಡ ಒಪ್ಪಂದ ಮತ್ತು ಪಾವತಿ ದಾಖಲೆಗಳನ್ನು ಇನ್ನೊಬ್ಬ ಪಕ್ಷದವರಿಗಾಗಿ ಗರಿಷ್ಠ 3 ವರ್ಷ ಇಡಲಾಗುತ್ತದೆ.", "Completed contract and payment records are kept for up to 3 years for the other party."),
+                        tr("ಪೂರ್ಣಗೊಂಡ ಒಪ್ಪಂದ ಮತ್ತು ಪಾವತಿ ದಾಖಲೆಗಳನ್ನು ಇನ್ನೊಬ್ಬ ಪಕ್ಷದವರಿಗಾಗಿ ಗರಿಷ್ಠ 3 ವರ್ಷ ಇಡಲಾಗುತ್ತದೆ. ಇತರರು ನಿಮ್ಮ ಬಗ್ಗೆ ಬರೆದ ವಿಮರ್ಶೆಗಳು ಉಳಿಯುತ್ತವೆ.", "Completed contract and payment records are kept for up to 3 years for the other party. Reviews others wrote about you stay."),
                         style = MaterialTheme.typography.bodySmall
                     )
                     Text(tr("ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.", "This cannot be undone."), color = Danger, fontWeight = FontWeight.Bold)
