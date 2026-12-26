@@ -29,7 +29,7 @@ firebase deploy --only hosting --project okkala-mitra
 | Personal info → **Other info** (age, gender, skills, experience, farm size/crop) | Yes | No | Required | App functionality |
 | Financial info → **Other financial info** (UPI ID, wage, payment records) | Yes | No | UPI ID optional | App functionality |
 | Location → **Precise location** | Yes | No | Optional (user can type the location instead) | App functionality |
-| App activity → **Other user-generated content** (job posts, applications) | Yes | No | Required | App functionality |
+| App activity → **Other user-generated content** (job posts, applications, ratings and review comments) | Yes | No | Required | App functionality |
 | App activity → **App interactions** | Yes | No | Required | Analytics |
 | App info and performance → **Crash logs**, **Diagnostics** | Yes | No | Required | Analytics |
 | Device or other IDs → **Device or other IDs** (FCM token, Firebase installation ID) | Yes | No | Required | App functionality (notifications), Analytics |
@@ -42,6 +42,7 @@ firebase deploy --only hosting --project okkala-mitra
 - **Target audience:** 18+ only. The app is not designed for children.
 - **Ads:** No ads.
 - **Content rating questionnaire:** Utility/productivity. Users can communicate (phone calls initiated outside the app), so answer "Yes" to users interacting. No other sensitive content.
+- **User-generated content:** Yes: job posts and review comments. Comments have a **Report** button; reports land in the `reports` collection in the Firebase console. Check it regularly and delete abusive documents from `reviews`. Blocking a user is not built yet.
 - **Financial features:** The app does **not** provide payments, loans or banking. It opens the user's own UPI app with the amount filled in, and records that a payment happened. Declare "My app doesn't provide any financial features" unless that changes.
 - **Government apps:** No.
 - **News apps:** No.

@@ -175,14 +175,37 @@ service cloud.firestore {
       allow delete: if signedIn() && before().recipientId == uid();
     }
 
-    // ---------- reviews (UI not built yet) ----------
+    // ---------- reviews ----------
+    // Doc id is "<contractId>_<reviewerId>": one review per side of a completed contract.
     match /reviews/{reviewId} {
+      function contract() {
+        return get(/databases/$(database)/documents/contracts/$(after().contractId)).data;
+      }
       allow read: if signedIn();
       allow create: if signedIn()
+                    && after().keys().hasOnly(['contractId', 'reviewerId', 'targetId', 'rating', 'comment', 'createdAt'])
                     && after().reviewerId == uid()
-                    && after().reviewerId != after().targetId
-                    && after().rating is int && after().rating >= 1 && after().rating <= 5;
-      allow update, delete: if false;
+                    && reviewId == after().contractId + '_' + uid()
+                    && after().rating is int && after().rating >= 1 && after().rating <= 5
+                    && after().comment is string && after().comment.size() <= 300
+                    && after().createdAt == request.time
+                    && contract().contractStatus == 'COMPLETED'
+                    && ((contract().farmerId == uid() && contract().labourerId == after().targetId)
+                      || (contract().labourerId == uid() && contract().farmerId == after().targetId));
+      allow update: if false;
+      // Account deletion: the author may remove their review; the person reviewed may not.
+      allow delete: if signedIn() && before().reviewerId == uid();
+    }
+
+    // ---------- reports (flagged reviews; admins read them in the Firebase console) ----------
+    match /reports/{reportId} {
+      allow create, update: if signedIn()
+                    && after().keys().hasOnly(['reviewId', 'reporterId', 'createdAt'])
+                    && after().reporterId == uid()
+                    && reportId == after().reviewId + '_' + uid()
+                    && after().createdAt == request.time
+                    && exists(/databases/$(database)/documents/reviews/$(after().reviewId));
+      allow read, delete: if signedIn() && before().reporterId == uid();
     }
 
     // ---------- analytics (system only) ----------

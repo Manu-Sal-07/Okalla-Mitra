@@ -58,6 +58,8 @@ import com.okallamitra.app.features.contracts.data.model.Contract
 import com.okallamitra.app.features.account.ui.DeleteAccountDialog
 import com.okallamitra.app.features.account.ui.DeleteAccountViewModel
 import com.okallamitra.app.features.account.ui.LegalLinks
+import com.okallamitra.app.features.reviews.ui.RateContractSection
+import com.okallamitra.app.features.reviews.ui.RatingBadge
 import com.okallamitra.app.ui.theme.*
 import com.okallamitra.app.ui.components.ShimmerListPlaceholder
 import com.okallamitra.app.ui.components.EmptyStateWidget
@@ -268,6 +270,7 @@ fun DashboardScreen(
                     DashboardTab.PROFILE -> {
                         LaunchedEffect(Unit) { dashboardViewModel.refreshDisplayName() }
                         ProfileTab(
+                        userId = userProfile?.uid,
                         userName = (if (isFarmer) dashboardViewModel.farmerProfile?.name else dashboardViewModel.labourerName)
                             ?.takeIf { it.isNotBlank() } ?: userProfile?.phone ?: "User",
                         userRole = if (isFarmer) tr("ರೈತ", "Farmer") else tr("ಕಾರ್ಮಿಕ", "Labourer"),
@@ -653,6 +656,11 @@ fun JobDetailsDialog(
                 }
 
                 Text(job.description, style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary))
+
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(tr("ರೈತ", "Farmer") + ": ${job.farmerName}", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
+                    RatingBadge(userId = job.farmerId)
+                }
 
                 HorizontalDivider(color = Color.LightGray.copy(alpha = 0.5f))
 
@@ -1310,6 +1318,7 @@ fun JobApplicantsDialog(
                                                 }
                                             }
 
+                                            RatingBadge(userId = app.labourerId)
                                             Spacer(modifier = Modifier.height(12.dp))
 
                                             if (app.status == JobApplication.STATUS_PENDING) {
@@ -1809,6 +1818,7 @@ fun NotificationsTab(viewModel: NotificationViewModel) {
 // --- TAB 6: GENERAL PROFILE TAB ---
 @Composable
 fun ProfileTab(
+    userId: String?,
     userName: String,
     userRole: String,
     stats: List<Pair<String, Int>>,
@@ -1893,6 +1903,10 @@ fun ProfileTab(
                         color = Color.White,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
                     )
+                }
+                if (userId != null) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    RatingBadge(userId = userId, color = Color.White)
                 }
             }
         }
@@ -2245,7 +2259,7 @@ fun ContractsTab(viewModel: ContractViewModel, isFarmer: Boolean, dashboardViewM
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White)
             ) {
-                Column(modifier = Modifier.padding(20.dp)) {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
                     Text(
                         text = tr("ಒಪ್ಪಂದದ ವಿವರಗಳು", "Contract Details"),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = PrimaryGreen)
@@ -2359,6 +2373,15 @@ fun ContractsTab(viewModel: ContractViewModel, isFarmer: Boolean, dashboardViewM
                             contract = contract,
                             isBusy = isBusy,
                             viewModel = viewModel
+                        )
+                    }
+
+                    if (contract.contractStatus == Contract.STATUS_COMPLETED) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        RateContractSection(
+                            contractId = contract.contractId,
+                            targetId = if (isFarmer) contract.labourerId else contract.farmerId,
+                            targetName = if (isFarmer) contract.labourerName else contract.farmerName
                         )
                     }
 

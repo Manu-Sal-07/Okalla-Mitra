@@ -16,9 +16,9 @@ import javax.inject.Inject
  * Client-side account deletion (works on the free Spark plan; no Cloud Functions needed).
  *
  * Deleted: login, users/{uid}, farmers|labourers/{uid}, jobs with nobody hired (others are
- * cancelled), applications on either side, notifications, FCM token.
+ * cancelled), applications on either side, notifications, reviews and reports they wrote, FCM token.
  * Kept (disclosed in the privacy policy): completed contracts and payment records, which the
- * other party relies on.
+ * other party relies on, and reviews other people wrote about them.
  */
 class AccountRepositoryImpl @Inject constructor(
     private val auth: FirebaseAuth,
@@ -71,6 +71,11 @@ class AccountRepositoryImpl @Inject constructor(
         }
         deletes += firestore.collection("notifications").whereEqualTo("recipientId", uid).get().await()
             .documents.map { it.reference }
+
+        listOf("reviews" to "reviewerId", "reports" to "reporterId").forEach { (collection, field) ->
+            deletes += firestore.collection(collection).whereEqualTo(field, uid).get().await()
+                .documents.map { it.reference }
+        }
 
         // Profiles last among data docs (rules look up the user's role while deleting jobs).
         deletes += firestore.collection("farmers").document(uid)
