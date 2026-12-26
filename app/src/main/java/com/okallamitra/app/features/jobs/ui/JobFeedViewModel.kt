@@ -1,5 +1,6 @@
 package com.okallamitra.app.features.jobs.ui
 
+import com.okallamitra.app.i18n.tr
 import android.location.Location
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -107,7 +108,7 @@ class JobFeedViewModel @Inject constructor(
                 }
                 result.onFailure { error ->
                     Log.e(TAG, "Failed to load open jobs", error)
-                    _uiState.value = JobFeedUiState.Error(error.message ?: "ಅಜ್ಞಾತ ದೋಷ ಸಂಭವಿಸಿದೆ / An unknown error occurred.")
+                    _uiState.value = JobFeedUiState.Error(error.message ?: tr("ಅಜ್ಞಾತ ದೋಷ ಸಂಭವಿಸಿದೆ", "An unknown error occurred."))
                 }
             }
         }
@@ -151,12 +152,12 @@ class JobFeedViewModel @Inject constructor(
         val uid = authRepository.getCurrentUser()?.uid ?: return
         
         if (job.farmerId == uid) {
-            onResult(Result.failure(Exception("ಸ್ವಂತ ಕೆಲಸಕ್ಕೆ ಅರ್ಜಿ ಸಲ್ಲಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ / Cannot apply to own job")))
+            onResult(Result.failure(Exception(tr("ಸ್ವಂತ ಕೆಲಸಕ್ಕೆ ಅರ್ಜಿ ಸಲ್ಲಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ", "Cannot apply to own job"))))
             return
         }
 
         if (appliedJobIds.contains(job.jobId)) {
-            onResult(Result.failure(Exception("ಈಗಾಗಲೇ ಈ ಕೆಲಸಕ್ಕೆ ಅರ್ಜಿ ಸಲ್ಲಿಸಲಾಗಿದೆ / Already applied to this job")))
+            onResult(Result.failure(Exception(tr("ಈಗಾಗಲೇ ಈ ಕೆಲಸಕ್ಕೆ ಅರ್ಜಿ ಸಲ್ಲಿಸಲಾಗಿದೆ", "Already applied to this job"))))
             return
         }
 

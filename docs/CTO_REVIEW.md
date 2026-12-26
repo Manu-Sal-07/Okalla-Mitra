@@ -26,6 +26,7 @@ _Review date: 2026-12-04 · Scope: everything in `okalla_Mitra/` (about 8.7k lin
 | F12 withdraw | ✅ labourers can withdraw a PENDING application (with a confirmation dialog) |
 | F13 profile tab | ✅ real name and role, real stats (no fake rating), Edit profile, Share app; dead Language and Verification items removed |
 | F8 feed | ✅ paginated: the server returns only open, upcoming jobs, soonest first, 50 then doubling on scroll. ⏳ geohash/district query once volume needs it |
+| 4.3 language switch | ✅ Kannada by default, English via the login, role and Profile screens; the choice is saved. Text uses `tr("ಕನ್ನಡ", "English")` in code; move to `strings.xml` when a third language is added. ⏳ TTS, voice search, large-font check |
 | F10 tabs | ✅ each tab creates its ViewModel on first open, so each role runs only its own listeners; back button returns to the home tab |
 
 ---

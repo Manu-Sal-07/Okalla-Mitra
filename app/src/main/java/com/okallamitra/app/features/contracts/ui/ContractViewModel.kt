@@ -1,5 +1,6 @@
 package com.okallamitra.app.features.contracts.ui
 
+import com.okallamitra.app.i18n.tr
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -66,7 +67,7 @@ class ContractViewModel @Inject constructor(
                 }
                 result.onFailure { error ->
                     Log.e(TAG, "Failed to load user profile for contracts", error)
-                    _uiState.value = ContractUiState.Error(error.message ?: "Unknown error")
+                    _uiState.value = ContractUiState.Error(error.message ?: tr("ಏನೋ ತಪ್ಪಾಗಿದೆ", "Unknown error"))
                 }
             }
         }
@@ -81,7 +82,7 @@ class ContractViewModel @Inject constructor(
                 }
                 result.onFailure { error ->
                     Log.e(TAG, "Failed to load contracts", error)
-                    _uiState.value = ContractUiState.Error(error.message ?: "Unknown error")
+                    _uiState.value = ContractUiState.Error(error.message ?: tr("ಏನೋ ತಪ್ಪಾಗಿದೆ", "Unknown error"))
                 }
             }
         }
@@ -96,33 +97,33 @@ class ContractViewModel @Inject constructor(
             result.onSuccess { _messages.tryEmit(successMsg) }
             result.onFailure { error ->
                 Log.e(TAG, "Contract action failed for $contractId", error)
-                _messages.tryEmit(error.message ?: "ಏನೋ ತಪ್ಪಾಗಿದೆ / Something went wrong. Please try again.")
+                _messages.tryEmit(error.message ?: tr("ಏನೋ ತಪ್ಪಾಗಿದೆ", "Something went wrong. Please try again."))
             }
         }
     }
 
     fun requestCompletion(contractId: String) = runAction(
-        contractId, "ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ / Completion request sent"
+        contractId, tr("ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ", "Completion request sent")
     ) { contractRepository.requestCompletion(contractId) }
 
     fun approveCompletion(contractId: String) = runAction(
-        contractId, "ಅನುಮೋದಿಸಲಾಗಿದೆ. ಈಗ ಪಾವತಿಸಿ / Approved. Please pay the worker now."
+        contractId, tr("ಅನುಮೋದಿಸಲಾಗಿದೆ. ಈಗ ಪಾವತಿಸಿ", "Approved. Please pay the worker now.")
     ) { contractRepository.approveCompletion(contractId) }
 
     fun rejectCompletionRequest(contractId: String) = runAction(
-        contractId, "ವಿನಂತಿ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ / Completion request rejected"
+        contractId, tr("ವಿನಂತಿ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ", "Completion request rejected")
     ) { contractRepository.rejectCompletionRequest(contractId) }
 
     fun markPaid(contractId: String, method: String, reference: String) = runAction(
-        contractId, "ಪಾವತಿ ದಾಖಲಿಸಲಾಗಿದೆ / Payment recorded. Waiting for worker to confirm."
+        contractId, tr("ಪಾವತಿ ದಾಖಲಿಸಲಾಗಿದೆ. ಕಾರ್ಮಿಕರ ದೃಢೀಕರಣಕ್ಕಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ.", "Payment recorded. Waiting for worker to confirm.")
     ) { contractRepository.markPaid(contractId, method, reference.trim()) }
 
     fun confirmPaymentReceived(contractId: String) = runAction(
-        contractId, "ಧನ್ಯವಾದಗಳು! ಒಪ್ಪಂದ ಪೂರ್ಣಗೊಂಡಿದೆ / Thank you! Contract completed."
+        contractId, tr("ಧನ್ಯವಾದಗಳು! ಒಪ್ಪಂದ ಪೂರ್ಣಗೊಂಡಿದೆ", "Thank you! Contract completed.")
     ) { contractRepository.confirmPaymentReceived(contractId) }
 
     fun disputePayment(contractId: String) = runAction(
-        contractId, "ರೈತರಿಗೆ ತಿಳಿಸಲಾಗಿದೆ / Marked as not received. The farmer will see this."
+        contractId, tr("ರೈತರಿಗೆ ತಿಳಿಸಲಾಗಿದೆ", "Marked as not received. The farmer will see this.")
     ) { contractRepository.disputePayment(contractId) }
 
     /** Labourer's UPI ID, if they added one to their profile (blank otherwise). */

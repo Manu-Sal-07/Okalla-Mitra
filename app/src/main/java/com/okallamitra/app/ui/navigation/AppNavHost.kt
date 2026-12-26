@@ -1,5 +1,6 @@
 package com.okallamitra.app.ui.navigation
 
+import com.okallamitra.app.i18n.tr
 import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -133,7 +134,7 @@ fun AppNavHost(
                     } else {
                         Text(text = err, color = MaterialTheme.colorScheme.error)
                         Spacer(modifier = Modifier.height(12.dp))
-                        Button(onClick = routeToSession) { Text("ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ / Retry") }
+                        Button(onClick = routeToSession) { Text(tr("ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ", "Retry")) }
                     }
                 }
             }

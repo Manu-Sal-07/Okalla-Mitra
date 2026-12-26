@@ -1,5 +1,9 @@
 package com.okallamitra.app.features.dashboard.ui
 
+import com.okallamitra.app.i18n.AppLanguage
+import com.okallamitra.app.i18n.label
+import com.okallamitra.app.i18n.tr
+import com.okallamitra.app.i18n.trSaved
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -192,7 +196,7 @@ fun DashboardScreen(
                                             }
                                         }
                                     ) {
-                                        Icon(Icons.Default.Notifications, contentDescription = "Notifications")
+                                        Icon(Icons.Default.Notifications, contentDescription = tr("ಅಧಿಸೂಚನೆಗಳು", "Notifications"))
                                     }
                                 } else {
                                     Icon(
@@ -212,13 +216,13 @@ fun DashboardScreen(
                             label = {
                                 Text(
                                     text = when (tab) {
-                                        DashboardTab.MY_JOBS -> "ನನ್ನ ಕೆಲಸಗಳು / My Jobs"
-                                        DashboardTab.CREATE_JOB -> "ಕೆಲಸ ಹಾಕಿ / Post"
-                                        DashboardTab.JOB_FEED -> "ಕೆಲಸಗಳು / Feed"
-                                        DashboardTab.MY_APPLICATIONS -> "ಅರ್ಜಿಗಳು / Applied"
-                                        DashboardTab.CONTRACTS -> "ಒಪ್ಪಂದಗಳು / Contracts"
-                                        DashboardTab.NOTIFICATIONS -> "ಅಧಿಸೂಚನೆ / Alerts"
-                                        DashboardTab.PROFILE -> "ಪ್ರೊಫೈಲ್ / Profile"
+                                        DashboardTab.MY_JOBS -> tr("ನನ್ನ ಕೆಲಸಗಳು", "My Jobs")
+                                        DashboardTab.CREATE_JOB -> tr("ಕೆಲಸ ಹಾಕಿ", "Post")
+                                        DashboardTab.JOB_FEED -> tr("ಕೆಲಸಗಳು", "Feed")
+                                        DashboardTab.MY_APPLICATIONS -> tr("ಅರ್ಜಿಗಳು", "Applied")
+                                        DashboardTab.CONTRACTS -> tr("ಒಪ್ಪಂದಗಳು", "Contracts")
+                                        DashboardTab.NOTIFICATIONS -> tr("ಅಧಿಸೂಚನೆ", "Alerts")
+                                        DashboardTab.PROFILE -> tr("ಪ್ರೊಫೈಲ್", "Profile")
                                     },
                                     fontSize = 9.sp,
                                     maxLines = 1,
@@ -266,7 +270,7 @@ fun DashboardScreen(
                         ProfileTab(
                         userName = (if (isFarmer) dashboardViewModel.farmerProfile?.name else dashboardViewModel.labourerName)
                             ?.takeIf { it.isNotBlank() } ?: userProfile?.phone ?: "User",
-                        userRole = if (isFarmer) "ರೈತ / Farmer" else "ಕಾರ್ಮಿಕ / Labourer",
+                        userRole = if (isFarmer) tr("ರೈತ", "Farmer") else tr("ಕಾರ್ಮಿಕ", "Labourer"),
                         stats = if (userProfile == null) emptyList() else profileStats(isFarmer),
                         onEditProfile = onEditProfile,
                         onLogout = onLogout,
@@ -289,8 +293,8 @@ fun JobFeedTab(viewModel: JobFeedViewModel) {
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         CompactScreenHeader(
-            title = "ಕೆಲಸದ ವಿವರಗಳು / Available Jobs",
-            subtitle = "ನಿಮ್ಮ ಹತ್ತಿರದ ಕೃಷಿ ಕೆಲಸಗಳು / Agriculture jobs near you"
+            title = tr("ಕೆಲಸದ ವಿವರಗಳು", "Available Jobs"),
+            subtitle = tr("ನಿಮ್ಮ ಹತ್ತಿರದ ಕೃಷಿ ಕೆಲಸಗಳು", "Agriculture jobs near you")
         )
 
         // Search Bar and Filter Toggle
@@ -302,8 +306,8 @@ fun JobFeedTab(viewModel: JobFeedViewModel) {
             OutlinedTextField(
                 value = viewModel.searchVal,
                 onValueChange = { viewModel.searchVal = it; viewModel.applyFiltersAndSearch() },
-                placeholder = { Text("ಹುಡುಕಿ / Search title, village...") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search") },
+                placeholder = { Text(tr("ಕೆಲಸ, ಗ್ರಾಮ ಹುಡುಕಿ...", "Search title, village...")) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = tr("ಹುಡುಕಿ", "Search")) },
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(12.dp),
                 singleLine = true
@@ -317,7 +321,7 @@ fun JobFeedTab(viewModel: JobFeedViewModel) {
             ) {
                 Icon(
                     imageVector = Icons.Default.FilterList,
-                    contentDescription = "Filters",
+                    contentDescription = tr("ಫಿಲ್ಟರ್‌ಗಳು", "Filters"),
                     tint = if (showFilters) Color.White else PrimaryGreen
                 )
             }
@@ -333,20 +337,20 @@ fun JobFeedTab(viewModel: JobFeedViewModel) {
             ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "ಫಿಲ್ಟರ್‌ಗಳು / Search Filters",
+                        tr("ಫಿಲ್ಟರ್‌ಗಳು", "Search Filters"),
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
                     )
 
                     var districtDropdownOpen by remember { mutableStateOf(false) }
                     Box(modifier = Modifier.fillMaxWidth()) {
                         OutlinedTextField(
-                            value = viewModel.selectedDistrict,
+                            value = label(viewModel.selectedDistrict),
                             onValueChange = {},
-                            label = { Text("ಜಿಲ್ಲೆ / District") },
+                            label = { Text(tr("ಜಿಲ್ಲೆ", "District")) },
                             readOnly = true,
                             trailingIcon = {
                                 IconButton(onClick = { districtDropdownOpen = true }) {
-                                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Open")
+                                    Icon(Icons.Default.ArrowDropDown, contentDescription = tr("ತೆರೆಯಿರಿ", "Open"))
                                 }
                             },
                             modifier = Modifier.fillMaxWidth().clickable { districtDropdownOpen = true }
@@ -357,7 +361,7 @@ fun JobFeedTab(viewModel: JobFeedViewModel) {
                         ) {
                             viewModel.getDistrictsList().forEach { dist ->
                                 DropdownMenuItem(
-                                    text = { Text(dist) },
+                                    text = { Text(label(dist)) },
                                     onClick = {
                                         viewModel.selectedDistrict = dist
                                         viewModel.applyFiltersAndSearch()
@@ -371,7 +375,7 @@ fun JobFeedTab(viewModel: JobFeedViewModel) {
                     OutlinedTextField(
                         value = viewModel.wageMinFilter,
                         onValueChange = { viewModel.wageMinFilter = it; viewModel.applyFiltersAndSearch() },
-                        label = { Text("ಕನಿಷ್ಠ ವೇತನ / Min Wage (₹)") },
+                        label = { Text(tr("ಕನಿಷ್ಠ ವೇತನ (₹)", "Min Wage (₹)")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -379,7 +383,7 @@ fun JobFeedTab(viewModel: JobFeedViewModel) {
 
                     if (viewModel.currentLatitude != 0.0) {
                         Text(
-                            "ಗರಿಷ್ಠ ದೂರ / Max Distance",
+                            tr("ಗರಿಷ್ಠ ದೂರ", "Max Distance"),
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, color = TextSecondary)
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -396,7 +400,7 @@ fun JobFeedTab(viewModel: JobFeedViewModel) {
                                         .padding(horizontal = 10.dp, vertical = 6.dp)
                                 ) {
                                     Text(
-                                        distOpt,
+                                        label(distOpt),
                                         color = if (selected) Color.White else PrimaryGreen,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold
@@ -427,7 +431,7 @@ fun JobFeedTab(viewModel: JobFeedViewModel) {
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = cat,
+                        text = label(cat),
                         color = if (isSelected) Color.White else PrimaryGreen,
                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold)
                     )
@@ -497,7 +501,7 @@ fun JobFeedTab(viewModel: JobFeedViewModel) {
                                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                                         ) {
                                             Text(
-                                                job.category,
+                                                label(job.category),
                                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, color = PrimaryGreen, fontWeight = FontWeight.SemiBold)
                                             )
                                         }
@@ -524,7 +528,7 @@ fun JobFeedTab(viewModel: JobFeedViewModel) {
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.LocationOn,
-                                                contentDescription = "Loc",
+                                                contentDescription = tr("ಸ್ಥಳ", "Location"),
                                                 tint = PrimaryGreen.copy(alpha = 0.7f),
                                                 modifier = Modifier.size(16.dp)
                                             )
@@ -547,13 +551,13 @@ fun JobFeedTab(viewModel: JobFeedViewModel) {
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.Payments,
-                                                    contentDescription = "Wage",
+                                                    contentDescription = tr("ಕೂಲಿ", "Wage"),
                                                     tint = PrimaryGreen,
                                                     modifier = Modifier.size(14.dp)
                                                 )
                                                 Spacer(modifier = Modifier.width(4.dp))
                                                 Text(
-                                                    text = "₹${job.wagePerDay.toInt()}/ದಿನ",
+                                                    text = tr("₹${job.wagePerDay.toInt()}/ದಿನ", "₹${job.wagePerDay.toInt()}/day"),
                                                     style = MaterialTheme.typography.bodySmall.copy(
                                                         fontWeight = FontWeight.Bold,
                                                         color = PrimaryGreen
@@ -568,7 +572,7 @@ fun JobFeedTab(viewModel: JobFeedViewModel) {
                                     if (distance != null) {
                                         Spacer(modifier = Modifier.height(8.dp))
                                         Text(
-                                            text = "📍 ${"%.1f".format(distance)} km away",
+                                            text = "📍 ${"%.1f".format(distance)} " + tr("ಕಿ.ಮೀ ದೂರ", "km away"),
                                             color = PrimaryGreen,
                                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold)
                                         )
@@ -614,7 +618,7 @@ fun JobDetailsDialog(
     var isApplying by remember { mutableStateOf(false) }
     val isApplied = viewModel.appliedJobIds.contains(job.jobId)
     val isOwnJob = job.farmerId == viewModel.authRepository.getCurrentUser()?.uid
-    val dateFormatter = remember { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()) }
+    val dateFormatter = remember { SimpleDateFormat("dd MMM yyyy", AppLanguage.locale) }
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
@@ -636,7 +640,7 @@ fun JobDetailsDialog(
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Close")
+                        Icon(Icons.Default.Close, contentDescription = tr("ಮುಚ್ಚಿ", "Close"))
                     }
                 }
 
@@ -645,7 +649,7 @@ fun JobDetailsDialog(
                         .background(MintGreen, shape = RoundedCornerShape(4.dp))
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
-                    Text(job.category, color = PrimaryGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(label(job.category), color = PrimaryGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
 
                 Text(job.description, style = MaterialTheme.typography.bodyMedium.copy(color = TextSecondary))
@@ -655,26 +659,26 @@ fun JobDetailsDialog(
                 // Logistics details
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
-                        Text("ದಿನಗೂಲಿ / wage", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                        Text("₹${job.wagePerDay.toInt()} / Day", fontWeight = FontWeight.Bold, color = PrimaryGreen)
+                        Text(tr("ದಿನಗೂಲಿ", "wage"), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                        Text(tr("₹${job.wagePerDay.toInt()} / ದಿನ", "₹${job.wagePerDay.toInt()} / Day"), fontWeight = FontWeight.Bold, color = PrimaryGreen)
                     }
                     Column {
-                        Text("ಕಾಲಾವಧಿ / Duration", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                        Text("${job.durationDays} Days", fontWeight = FontWeight.Bold)
+                        Text(tr("ಕಾಲಾವಧಿ", "Duration"), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                        Text(tr("${job.durationDays} ದಿನ", "${job.durationDays} Days"), fontWeight = FontWeight.Bold)
                     }
                     Column {
-                        Text("ಬೇಕಾದವರು / Needed", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                        Text("${job.workersNeeded} workers", fontWeight = FontWeight.Bold)
+                        Text(tr("ಬೇಕಾದವರು", "Needed"), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                        Text(tr("${job.workersNeeded} ಜನ", "${job.workersNeeded} workers"), fontWeight = FontWeight.Bold)
                     }
                 }
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
-                        Text("ದಿನಾಂಕ / Date", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                        Text(job.jobDate?.let { dateFormatter.format(it) } ?: "N/A", fontWeight = FontWeight.Bold)
+                        Text(tr("ದಿನಾಂಕ", "Date"), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                        Text(job.jobDate?.let { dateFormatter.format(it) } ?: "—", fontWeight = FontWeight.Bold)
                     }
                     Column {
-                        Text("ಸ್ಥಳ / Location", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                        Text(tr("ಸ್ಥಳ", "Location"), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                         Text("${job.village}, ${job.district}", fontWeight = FontWeight.Bold)
                     }
                 }
@@ -688,11 +692,11 @@ fun JobDetailsDialog(
                         viewModel.applyForJob(job) { result ->
                             isApplying = false
                             result.onSuccess {
-                                Toast.makeText(context, "ಅರ್ಜಿಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ಸಲ್ಲಿಸಲಾಗಿದೆ! / Application submitted!", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, tr("ಅರ್ಜಿಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ಸಲ್ಲಿಸಲಾಗಿದೆ!", "Application submitted!"), Toast.LENGTH_SHORT).show()
                                 onAppliedSuccess()
                             }
                             result.onFailure {
-                                Toast.makeText(context, it.message ?: "ಅರ್ಜಿ ಸಲ್ಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ / Failed to apply", Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, it.message ?: tr("ಅರ್ಜಿ ಸಲ್ಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ", "Failed to apply"), Toast.LENGTH_LONG).show()
                             }
                         }
                     },
@@ -707,9 +711,9 @@ fun JobDetailsDialog(
                     } else {
                         Text(
                             text = when {
-                                isOwnJob -> "ನಿಮ್ಮ ಸ್ವಂತ ಕೆಲಸ / Your own job post"
-                                isApplied -> "ಈಗಾಗಲೇ ಅರ್ಜಿ ಸಲ್ಲಿಸಲಾಗಿದೆ / Applied"
-                                else -> "ಅರ್ಜಿ ಹಾಕಿ / Apply Now"
+                                isOwnJob -> tr("ನಿಮ್ಮ ಸ್ವಂತ ಕೆಲಸ", "Your own job post")
+                                isApplied -> tr("ಈಗಾಗಲೇ ಅರ್ಜಿ ಸಲ್ಲಿಸಲಾಗಿದೆ", "Applied")
+                                else -> tr("ಅರ್ಜಿ ಹಾಕಿ", "Apply Now")
                             }
                         )
                     }
@@ -731,22 +735,22 @@ fun LabourerApplicationsTab(viewModel: LabourerApplicationsViewModel) {
     confirmWithdraw?.let { app ->
         AlertDialog(
             onDismissRequest = { confirmWithdraw = null },
-            title = { Text("ಅರ್ಜಿ ಹಿಂಪಡೆಯಬೇಕೆ? / Withdraw application?") },
-            text = { Text("\"${app.jobTitle}\" ಕೆಲಸಕ್ಕೆ ನೀವು ಮತ್ತೆ ಅರ್ಜಿ ಹಾಕಲು ಸಾಧ್ಯವಿಲ್ಲ.\nYou won't be able to apply to \"${app.jobTitle}\" again.") },
+            title = { Text(tr("ಅರ್ಜಿ ಹಿಂಪಡೆಯಬೇಕೆ?", "Withdraw application?")) },
+            text = { Text(tr("\"${app.jobTitle}\" ಕೆಲಸಕ್ಕೆ ನೀವು ಮತ್ತೆ ಅರ್ಜಿ ಹಾಕಲು ಸಾಧ್ಯವಿಲ್ಲ.", "You won't be able to apply to \"${app.jobTitle}\" again.")) },
             confirmButton = {
                 TextButton(onClick = { viewModel.withdraw(app.applicationId); confirmWithdraw = null }) {
-                    Text("ಹಿಂಪಡೆಯಿರಿ / Withdraw", color = Color.Red)
+                    Text(tr("ಹಿಂಪಡೆಯಿರಿ", "Withdraw"), color = Color.Red)
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmWithdraw = null }) { Text("ರದ್ದು / Cancel") } }
+            dismissButton = { TextButton(onClick = { confirmWithdraw = null }) { Text(tr("ರದ್ದು", "Cancel")) } }
         )
     }
-    val dateFormatter = remember { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()) }
+    val dateFormatter = remember { SimpleDateFormat("dd MMM yyyy", AppLanguage.locale) }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         CompactScreenHeader(
-            title = "ನನ್ನ ಅರ್ಜಿಗಳು / My Applications",
-            subtitle = "ಅರ್ಜಿಗಳ ವಿವರ ಮತ್ತು ಸ್ಥಿತಿ / Applied jobs status"
+            title = tr("ನನ್ನ ಅರ್ಜಿಗಳು", "My Applications"),
+            subtitle = tr("ಅರ್ಜಿಗಳ ವಿವರ ಮತ್ತು ಸ್ಥಿತಿ", "Applied jobs status")
         )
 
         when (val state = uiState) {
@@ -814,7 +818,7 @@ fun LabourerApplicationsTab(viewModel: LabourerApplicationsViewModel) {
                                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                                         ) {
                                             Text(
-                                                text = app.status,
+                                                text = label(app.status),
                                                 color = when (app.status) {
                                                     JobApplication.STATUS_ACCEPTED -> Color(0xFF2E7D32)
                                                     JobApplication.STATUS_REJECTED -> Color.Red
@@ -832,7 +836,7 @@ fun LabourerApplicationsTab(viewModel: LabourerApplicationsViewModel) {
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "ರೈತರು / Farmer: ${app.farmerName}",
+                                            text = tr("ರೈತರು", "Farmer") + ": ${app.farmerName}",
                                             style = MaterialTheme.typography.bodyMedium.copy(
                                                 color = TextPrimary,
                                                 fontWeight = FontWeight.SemiBold
@@ -847,12 +851,12 @@ fun LabourerApplicationsTab(viewModel: LabourerApplicationsViewModel) {
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Text(
-                                            text = "ಕೆಲಸದ ದಿನಾಂಕ / Job Date: ${app.jobDate?.let { dateFormatter.format(it) } ?: "N/A"}",
+                                            text = tr("ಕೆಲಸದ ದಿನಾಂಕ", "Job Date") + ": ${app.jobDate?.let { dateFormatter.format(it) } ?: "—"}",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = TextSecondary
                                         )
                                         Text(
-                                            text = "Applied: ${app.appliedAt?.let { dateFormatter.format(it) } ?: "N/A"}",
+                                            text = tr("ಅರ್ಜಿ ಹಾಕಿದ್ದು", "Applied") + ": ${app.appliedAt?.let { dateFormatter.format(it) } ?: "—"}",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = TextSecondary
                                         )
@@ -866,7 +870,7 @@ fun LabourerApplicationsTab(viewModel: LabourerApplicationsViewModel) {
                                             shape = RoundedCornerShape(12.dp),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Text("ಅರ್ಜಿ ಹಿಂಪಡೆಯಿರಿ / Withdraw application", fontSize = 13.sp, color = Color.Red)
+                                            Text(tr("ಅರ್ಜಿ ಹಿಂಪಡೆಯಿರಿ", "Withdraw application"), fontSize = 13.sp, color = Color.Red)
                                         }
                                     }
 
@@ -882,9 +886,9 @@ fun LabourerApplicationsTab(viewModel: LabourerApplicationsViewModel) {
                                             shape = RoundedCornerShape(12.dp),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Icon(Icons.Default.Phone, contentDescription = "Call", modifier = Modifier.size(16.dp))
+                                            Icon(Icons.Default.Phone, contentDescription = tr("ಕರೆ ಮಾಡಿ", "Call"), modifier = Modifier.size(16.dp))
                                             Spacer(modifier = Modifier.width(8.dp))
-                                            Text("ರೈತರಿಗೆ ಕರೆ ಮಾಡಿ / Call Farmer", fontSize = 13.sp)
+                                            Text(tr("ರೈತರಿಗೆ ಕರೆ ಮಾಡಿ", "Call Farmer"), fontSize = 13.sp)
                                         }
                                     }
                                 }
@@ -904,15 +908,15 @@ fun FarmerJobsTab(
     applicantsViewModel: FarmerApplicantsViewModel
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val dateFormatter = remember { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()) }
+    val dateFormatter = remember { SimpleDateFormat("dd MMM yyyy", AppLanguage.locale) }
 
     var selectedSection by remember { mutableStateOf("Active") } // "Active", "History"
     var selectedJobForApplicants by remember { mutableStateOf<Job?>(null) }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         CompactScreenHeader(
-            title = "ನನ್ನ ಕೆಲಸಗಳು / My Jobs",
-            subtitle = "ನಿಮ್ಮ ಪೋಸ್ಟ್ ಮಾಡಿದ ಕೆಲಸಗಳು / Your job postings"
+            title = tr("ನನ್ನ ಕೆಲಸಗಳು", "My Jobs"),
+            subtitle = tr("ನಿಮ್ಮ ಪೋಸ್ಟ್ ಮಾಡಿದ ಕೆಲಸಗಳು", "Your job postings")
         )
 
         // Section Tabs
@@ -929,7 +933,7 @@ fun FarmerJobsTab(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (section == "Active") "ಸಕ್ರಿಯ / Active" else "ಇತಿಹಾಸ / History",
+                        text = if (section == "Active") tr("ಸಕ್ರಿಯ", "Active") else tr("ಇತಿಹಾಸ", "History"),
                         color = if (selected) Color.White else PrimaryGreen,
                         fontWeight = FontWeight.Bold
                     )
@@ -1023,7 +1027,7 @@ fun FarmerJobsTab(
                                             ) {
                                                 Text(
                                                     // OPEN jobs whose date has passed are shown as expired (hidden from the labour feed).
-                                                    text = if (job.status == Job.STATUS_OPEN && job.isExpired()) "EXPIRED" else job.status,
+                                                    text = label(if (job.status == Job.STATUS_OPEN && job.isExpired()) "EXPIRED" else job.status),
                                                     color = when (job.status) {
                                                         Job.STATUS_OPEN -> PrimaryGreen
                                                         Job.STATUS_FILLED -> Color.DarkGray
@@ -1048,7 +1052,7 @@ fun FarmerJobsTab(
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.LocationOn,
-                                                    contentDescription = "Loc",
+                                                    contentDescription = tr("ಸ್ಥಳ", "Location"),
                                                     tint = PrimaryGreen.copy(alpha = 0.7f),
                                                     modifier = Modifier.size(16.dp)
                                                 )
@@ -1071,13 +1075,13 @@ fun FarmerJobsTab(
                                                 ) {
                                                     Icon(
                                                         imageVector = Icons.Default.Payments,
-                                                        contentDescription = "Wage",
+                                                        contentDescription = tr("ಕೂಲಿ", "Wage"),
                                                         tint = PrimaryGreen,
                                                         modifier = Modifier.size(14.dp)
                                                     )
                                                     Spacer(modifier = Modifier.width(4.dp))
                                                     Text(
-                                                        text = "₹${job.wagePerDay.toInt()}/Day",
+                                                        text = tr("₹${job.wagePerDay.toInt()}/ದಿನ", "₹${job.wagePerDay.toInt()}/Day"),
                                                         style = MaterialTheme.typography.bodySmall.copy(
                                                             fontWeight = FontWeight.Bold,
                                                             color = PrimaryGreen
@@ -1094,8 +1098,8 @@ fun FarmerJobsTab(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.spacedBy(16.dp)
                                         ) {
-                                            Text("📅 ${job.jobDate?.let { dateFormatter.format(it) } ?: "N/A"}", style = MaterialTheme.typography.bodySmall.copy(color = TextSecondary))
-                                            Text("👥 ${job.workersApplied}/${job.workersNeeded} workers accepted", style = MaterialTheme.typography.bodySmall.copy(color = TextSecondary))
+                                            Text("📅 ${job.jobDate?.let { dateFormatter.format(it) } ?: "—"}", style = MaterialTheme.typography.bodySmall.copy(color = TextSecondary))
+                                            Text("👥 ${job.workersApplied}/${job.workersNeeded} " + tr("ಕಾರ್ಮಿಕರು ಸಿಕ್ಕಿದ್ದಾರೆ", "workers accepted"), style = MaterialTheme.typography.bodySmall.copy(color = TextSecondary))
                                         }
 
                                         Spacer(modifier = Modifier.height(8.dp))
@@ -1103,7 +1107,7 @@ fun FarmerJobsTab(
                                         // Guide Text
                                         if (selectedSection == "Active") {
                                             Text(
-                                                "👉 ಕ್ಲಿಕ್ ಮಾಡಿ ಮತ್ತು ಅಭ್ಯರ್ಥಿಗಳನ್ನು ವೀಕ್ಷಿಸಿ / Click to view applicants",
+                                                tr("👉 ಕ್ಲಿಕ್ ಮಾಡಿ ಮತ್ತು ಅಭ್ಯರ್ಥಿಗಳನ್ನು ವೀಕ್ಷಿಸಿ", "👉 Click to view applicants"),
                                                 style = MaterialTheme.typography.bodySmall.copy(color = PrimaryGreen, fontWeight = FontWeight.Bold)
                                             )
                                         }
@@ -1122,7 +1126,7 @@ fun FarmerJobsTab(
                                                     modifier = Modifier.weight(1f),
                                                     shape = RoundedCornerShape(8.dp)
                                                 ) {
-                                                    Text("Mark Filled", fontSize = 12.sp)
+                                                    Text(tr("ಭರ್ತಿಯಾಗಿದೆ", "Mark Filled"), fontSize = 12.sp)
                                                 }
                                                 OutlinedButton(
                                                     onClick = { viewModel.updateJobStatus(job.jobId, Job.STATUS_CANCELLED) },
@@ -1130,7 +1134,7 @@ fun FarmerJobsTab(
                                                     modifier = Modifier.weight(1f),
                                                     shape = RoundedCornerShape(8.dp)
                                                 ) {
-                                                    Text("Cancel", fontSize = 12.sp)
+                                                    Text(tr("ರದ್ದು", "Cancel"), fontSize = 12.sp)
                                                 }
                                             } else if (job.status == Job.STATUS_FILLED) {
                                                 Button(
@@ -1139,7 +1143,7 @@ fun FarmerJobsTab(
                                                     modifier = Modifier.weight(1f),
                                                     shape = RoundedCornerShape(8.dp)
                                                 ) {
-                                                    Text("Complete", fontSize = 12.sp)
+                                                    Text(tr("ಪೂರ್ಣಗೊಂಡಿದೆ", "Complete"), fontSize = 12.sp)
                                                 }
                                                 OutlinedButton(
                                                     onClick = { viewModel.updateJobStatus(job.jobId, Job.STATUS_CANCELLED) },
@@ -1147,7 +1151,7 @@ fun FarmerJobsTab(
                                                     modifier = Modifier.weight(1f),
                                                     shape = RoundedCornerShape(8.dp)
                                                 ) {
-                                                    Text("Cancel", fontSize = 12.sp)
+                                                    Text(tr("ರದ್ದು", "Cancel"), fontSize = 12.sp)
                                                 }
                                             } else {
                                                 Button(
@@ -1156,7 +1160,7 @@ fun FarmerJobsTab(
                                                     modifier = Modifier.weight(1f),
                                                     shape = RoundedCornerShape(8.dp)
                                                 ) {
-                                                    Text("Delete Post", color = Color.White, fontSize = 12.sp)
+                                                    Text(tr("ಪೋಸ್ಟ್ ಅಳಿಸಿ", "Delete Post"), color = Color.White, fontSize = 12.sp)
                                                 }
                                             }
                                         }
@@ -1214,13 +1218,13 @@ fun JobApplicantsDialog(
                 ) {
                     Column {
                         Text(
-                            "ಅರ್ಜಿದಾರರು / Applicants",
+                            tr("ಅರ್ಜಿದಾರರು", "Applicants"),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = PrimaryGreen)
                         )
                         Text(job.title, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Close")
+                        Icon(Icons.Default.Close, contentDescription = tr("ಮುಚ್ಚಿ", "Close"))
                     }
                 }
 
@@ -1234,7 +1238,7 @@ fun JobApplicantsDialog(
                     }
                     is FarmerApplicantsUiState.Empty -> {
                         Box(modifier = Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
-                            Text("ಯಾರೂ ಇನ್ನು ಅರ್ಜಿ ಸಲ್ಲಿಸಿಲ್ಲ\nNo applicants yet.", textAlign = TextAlign.Center, color = TextSecondary)
+                            Text(tr("ಯಾರೂ ಇನ್ನು ಅರ್ಜಿ ಸಲ್ಲಿಸಿಲ್ಲ", "No applicants yet."), textAlign = TextAlign.Center, color = TextSecondary)
                         }
                     }
                     is FarmerApplicantsUiState.Error -> {
@@ -1294,7 +1298,7 @@ fun JobApplicantsDialog(
                                                         .padding(horizontal = 8.dp, vertical = 4.dp)
                                                 ) {
                                                     Text(
-                                                        text = app.status,
+                                                        text = label(app.status),
                                                         color = when (app.status) {
                                                             JobApplication.STATUS_ACCEPTED -> Color(0xFF2E7D32)
                                                             JobApplication.STATUS_REJECTED -> Color.Red
@@ -1321,7 +1325,7 @@ fun JobApplicantsDialog(
                                                         shape = RoundedCornerShape(8.dp),
                                                         contentPadding = PaddingValues(vertical = 8.dp)
                                                     ) {
-                                                        Text("ಅಂಗೀಕರಿಸಿ / Accept", fontSize = 12.sp)
+                                                        Text(tr("ಅಂಗೀಕರಿಸಿ", "Accept"), fontSize = 12.sp)
                                                     }
                                                     OutlinedButton(
                                                         onClick = { viewModel.rejectApplicant(app.applicationId) },
@@ -1331,7 +1335,7 @@ fun JobApplicantsDialog(
                                                         shape = RoundedCornerShape(8.dp),
                                                         contentPadding = PaddingValues(vertical = 8.dp)
                                                     ) {
-                                                        Text("ತಿರಸ್ಕರಿಸಿ / Reject", fontSize = 12.sp)
+                                                        Text(tr("ತಿರಸ್ಕರಿಸಿ", "Reject"), fontSize = 12.sp)
                                                     }
                                                 }
                                             }
@@ -1350,9 +1354,9 @@ fun JobApplicantsDialog(
                                                     modifier = Modifier.fillMaxWidth(),
                                                     contentPadding = PaddingValues(vertical = 8.dp)
                                                 ) {
-                                                    Icon(Icons.Default.Phone, contentDescription = "Call", modifier = Modifier.size(14.dp))
+                                                    Icon(Icons.Default.Phone, contentDescription = tr("ಕರೆ ಮಾಡಿ", "Call"), modifier = Modifier.size(14.dp))
                                                     Spacer(modifier = Modifier.width(6.dp))
-                                                    Text("ಕಾರ್ಮಿಕರಿಗೆ ಕರೆ ಮಾಡಿ / Call Labourer", fontSize = 12.sp)
+                                                    Text(tr("ಕಾರ್ಮಿಕರಿಗೆ ಕರೆ ಮಾಡಿ", "Call Labourer"), fontSize = 12.sp)
                                                 }
                                             }
                                         }
@@ -1377,11 +1381,11 @@ fun CreateJobTab(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
-    val dateFormatter = remember { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()) }
+    val dateFormatter = remember { SimpleDateFormat("dd MMM yyyy", AppLanguage.locale) }
 
     LaunchedEffect(uiState) {
         if (uiState is CreateJobUiState.Success) {
-            Toast.makeText(context, "ಕೆಲಸವನ್ನು ಯಶಸ್ವಿಯಾಗಿ ರಚಿಸಲಾಗಿದೆ! / Job created successfully!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, tr("ಕೆಲಸವನ್ನು ಯಶಸ್ವಿಯಾಗಿ ರಚಿಸಲಾಗಿದೆ!", "Job created successfully!"), Toast.LENGTH_SHORT).show()
             viewModel.resetState()
             onJobCreated()
         }
@@ -1395,8 +1399,8 @@ fun CreateJobTab(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         CompactScreenHeader(
-            title = "ಹೊಸ ಕೆಲಸ ಹಾಕಿ / Post New Job",
-            subtitle = "ವಿವರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ / Enter details to find workers"
+            title = tr("ಹೊಸ ಕೆಲಸ ಹಾಕಿ", "Post New Job"),
+            subtitle = tr("ವಿವರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ", "Enter details to find workers")
         )
 
         if (uiState is CreateJobUiState.Error) {
@@ -1410,7 +1414,7 @@ fun CreateJobTab(
         OutlinedTextField(
             value = viewModel.title,
             onValueChange = { viewModel.title = it },
-            label = { Text("ಕೆಲಸದ ಹೆಸರು / Job Title *") },
+            label = { Text(tr("ಕೆಲಸದ ಹೆಸರು *", "Job Title *")) },
             isError = viewModel.titleError != null,
             supportingText = viewModel.titleError?.let { { Text(it) } },
             modifier = Modifier.fillMaxWidth()
@@ -1419,15 +1423,15 @@ fun CreateJobTab(
         var categoryExpanded by remember { mutableStateOf(false) }
         Box(modifier = Modifier.fillMaxWidth()) {
             OutlinedTextField(
-                value = viewModel.category,
+                value = label(viewModel.category),
                 onValueChange = {},
-                label = { Text("ಕೆಲಸದ ವರ್ಗ / Category *") },
+                label = { Text(tr("ಕೆಲಸದ ವರ್ಗ *", "Category *")) },
                 readOnly = true,
                 isError = viewModel.categoryError != null,
                 supportingText = viewModel.categoryError?.let { { Text(it) } },
                 trailingIcon = {
                     IconButton(onClick = { categoryExpanded = true }) {
-                        Icon(Icons.Default.ArrowDropDown, contentDescription = "Open")
+                        Icon(Icons.Default.ArrowDropDown, contentDescription = tr("ತೆರೆಯಿರಿ", "Open"))
                     }
                 },
                 modifier = Modifier.fillMaxWidth().clickable { categoryExpanded = true }
@@ -1438,7 +1442,7 @@ fun CreateJobTab(
             ) {
                 listOf("Transplanting", "Harvesting", "Weeding", "Spraying", "Other").forEach { cat ->
                     DropdownMenuItem(
-                        text = { Text(cat) },
+                        text = { Text(label(cat)) },
                         onClick = {
                             viewModel.category = cat
                             categoryExpanded = false
@@ -1451,7 +1455,7 @@ fun CreateJobTab(
         OutlinedTextField(
             value = viewModel.description,
             onValueChange = { viewModel.description = it },
-            label = { Text("ವಿವರಣೆ / Description *") },
+            label = { Text(tr("ವಿವರಣೆ *", "Description *")) },
             isError = viewModel.descriptionError != null,
             supportingText = viewModel.descriptionError?.let { { Text(it) } },
             modifier = Modifier.fillMaxWidth(),
@@ -1461,7 +1465,7 @@ fun CreateJobTab(
         OutlinedTextField(
             value = viewModel.wagePerDay,
             onValueChange = { viewModel.wagePerDay = it },
-            label = { Text("ದಿನಗೂಲಿ (₹/ದಿನ) / Wage Per Day *") },
+            label = { Text(tr("ದಿನಗೂಲಿ (₹/ದಿನ) *", "Wage Per Day *")) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             isError = viewModel.wageError != null,
             supportingText = viewModel.wageError?.let { { Text(it) } },
@@ -1471,7 +1475,7 @@ fun CreateJobTab(
         OutlinedTextField(
             value = viewModel.workersNeeded,
             onValueChange = { viewModel.workersNeeded = it },
-            label = { Text("ಬೇಕಾದ ಕಾರ್ಮಿಕರು / Workers Needed *") },
+            label = { Text(tr("ಬೇಕಾದ ಕಾರ್ಮಿಕರು *", "Workers Needed *")) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             isError = viewModel.workersError != null,
             supportingText = viewModel.workersError?.let { { Text(it) } },
@@ -1503,12 +1507,12 @@ fun CreateJobTab(
                         }
                         showDatePicker = false
                     }) {
-                        Text("Confirm")
+                        Text(tr("ಸರಿ", "Confirm"))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showDatePicker = false }) {
-                        Text("Cancel")
+                        Text(tr("ರದ್ದು", "Cancel"))
                     }
                 }
             ) {
@@ -1519,19 +1523,19 @@ fun CreateJobTab(
         OutlinedTextField(
             value = viewModel.jobDate?.let { dateFormatter.format(it) } ?: "",
             onValueChange = {},
-            label = { Text("ಕೆಲಸದ ದಿನಾಂಕ / Job Date *") },
+            label = { Text(tr("ಕೆಲಸದ ದಿನಾಂಕ *", "Job Date *")) },
             readOnly = true,
             isError = viewModel.dateError != null,
             supportingText = viewModel.dateError?.let { { Text(it) } },
             trailingIcon = {
                 IconButton(onClick = { showDatePicker = true }) {
-                    Icon(Icons.Default.CalendarToday, contentDescription = "Date")
+                    Icon(Icons.Default.CalendarToday, contentDescription = tr("ದಿನಾಂಕ", "Date"))
                 }
             },
             modifier = Modifier.fillMaxWidth().clickable { showDatePicker = true }
         )
 
-        Text("ಅವಧಿ / Duration *", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
+        Text(tr("ಅವಧಿ *", "Duration *"), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1548,7 +1552,7 @@ fun CreateJobTab(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        opt,
+                        label(opt),
                         color = if (selected) Color.White else PrimaryGreen,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
@@ -1561,7 +1565,7 @@ fun CreateJobTab(
             OutlinedTextField(
                 value = viewModel.customDurationDays,
                 onValueChange = { viewModel.customDurationDays = it },
-                label = { Text("ದಿನಗಳು / Custom Duration (Days)") },
+                label = { Text(tr("ದಿನಗಳು", "Custom Duration (Days)")) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 isError = viewModel.durationError != null,
                 supportingText = viewModel.durationError?.let { { Text(it) } },
@@ -1569,7 +1573,7 @@ fun CreateJobTab(
             )
         }
 
-        Text("ಸ್ಥಳ / Job Location *", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
+        Text(tr("ಸ್ಥಳ *", "Job Location *"), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -1579,7 +1583,7 @@ fun CreateJobTab(
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(containerColor = MintGreen, contentColor = PrimaryGreen)
             ) {
-                Text("Profile Location", fontSize = 12.sp)
+                Text(tr("ಪ್ರೊಫೈಲ್ ಸ್ಥಳ", "Profile Location"), fontSize = 12.sp)
             }
 
             Button(
@@ -1590,7 +1594,7 @@ fun CreateJobTab(
                 if (viewModel.isLocationLoading) {
                     CircularProgressIndicator(color = PrimaryGreen, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                 } else {
-                    Text("📍 Live GPS", fontSize = 12.sp)
+                    Text(tr("📍 ಈಗಿನ ಸ್ಥಳ", "📍 Live GPS"), fontSize = 12.sp)
                 }
             }
         }
@@ -1602,21 +1606,21 @@ fun CreateJobTab(
         OutlinedTextField(
             value = viewModel.village,
             onValueChange = { viewModel.village = it },
-            label = { Text("ಗ್ರಾಮ / Village *") },
+            label = { Text(tr("ಗ್ರಾಮ *", "Village *")) },
             modifier = Modifier.fillMaxWidth()
         )
 
         OutlinedTextField(
             value = viewModel.taluk,
             onValueChange = { viewModel.taluk = it },
-            label = { Text("ತಾಲೂಕು / Taluk *") },
+            label = { Text(tr("ತಾಲೂಕು *", "Taluk *")) },
             modifier = Modifier.fillMaxWidth()
         )
 
         OutlinedTextField(
             value = viewModel.district,
             onValueChange = { viewModel.district = it },
-            label = { Text("ಜಿಲ್ಲೆ / District *") },
+            label = { Text(tr("ಜಿಲ್ಲೆ *", "District *")) },
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -1631,7 +1635,7 @@ fun CreateJobTab(
             if (uiState is CreateJobUiState.Loading) {
                 CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
             } else {
-                Text("ಕೆಲಸವನ್ನು ಪೋಸ್ಟ್ ಮಾಡಿ / Post Job", fontWeight = FontWeight.Bold)
+                Text(tr("ಕೆಲಸವನ್ನು ಪೋಸ್ಟ್ ಮಾಡಿ", "Post Job"), fontWeight = FontWeight.Bold)
             }
         }
 
@@ -1643,18 +1647,18 @@ fun CreateJobTab(
 @Composable
 fun NotificationsTab(viewModel: NotificationViewModel) {
     val uiState by viewModel.uiState.collectAsState()
-    val dateFormatter = remember { SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault()) }
+    val dateFormatter = remember { SimpleDateFormat("dd MMM, HH:mm", AppLanguage.locale) }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         CompactScreenHeader(
-            title = "ಅಧಿಸೂಚನೆಗಳು / Notifications",
-            subtitle = "ಇತ್ತೀಚಿನ ಅಪ್ಡೇಟ್ಗಳು / Latest updates",
+            title = tr("ಅಧಿಸೂಚನೆಗಳು", "Notifications"),
+            subtitle = tr("ಇತ್ತೀಚಿನ ಅಪ್ಡೇಟ್ಗಳು", "Latest updates"),
             action = {
                 TextButton(
                     onClick = { viewModel.markAllAsRead() },
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                 ) {
-                    Text("ಎಲ್ಲಾ ಓದಿದೆ / Mark all read", fontSize = 11.sp, color = PrimaryGreen, fontWeight = FontWeight.Bold)
+                    Text(tr("ಎಲ್ಲಾ ಓದಿದೆ", "Mark all read"), fontSize = 11.sp, color = PrimaryGreen, fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -1753,14 +1757,14 @@ fun NotificationsTab(viewModel: NotificationViewModel) {
 
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            notification.title,
+                                            trSaved(notification.title),
                                             style = MaterialTheme.typography.bodyMedium.copy(
                                                 fontWeight = if (notification.isRead) FontWeight.Normal else FontWeight.Bold
                                             )
                                         )
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
-                                            notification.message,
+                                            trSaved(notification.message),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = TextSecondary,
                                             maxLines = 2
@@ -1943,11 +1947,18 @@ fun ProfileTab(
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                ProfileOptionItem(icon = Icons.Default.Edit, title = "ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ / Edit Profile", onClick = onEditProfile)
+                ProfileOptionItem(icon = Icons.Default.Edit, title = tr("ಪ್ರೊಫೈಲ್ ಸಂಪಾದಿಸಿ", "Edit Profile"), onClick = onEditProfile)
+                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.LightGray.copy(alpha = 0.5f)))
+                ProfileOptionItem(
+                    icon = Icons.Default.Language,
+                    // Written in the language it switches to, so its reader can find it.
+                    title = tr("Switch to English", "ಕನ್ನಡಕ್ಕೆ ಬದಲಿಸಿ"),
+                    onClick = { AppLanguage.toggle(profileContext) }
+                )
                 Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.LightGray.copy(alpha = 0.5f)))
                 ProfileOptionItem(
                     icon = Icons.Default.Share,
-                    title = "ಸ್ನೇಹಿತರಿಗೆ ಹಂಚಿ / Share App",
+                    title = tr("ಸ್ನೇಹಿತರಿಗೆ ಹಂಚಿ", "Share App"),
                     onClick = {
                         val share = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
@@ -1958,26 +1969,26 @@ fun ProfileTab(
                                     "https://okkala-mitra.web.app"
                             )
                         }
-                        profileContext.startActivity(Intent.createChooser(share, "Share Okalla Mitra"))
+                        profileContext.startActivity(Intent.createChooser(share, tr("ಒಕ್ಕಲ ಮಿತ್ರ ಹಂಚಿ", "Share Okalla Mitra")))
                     }
                 )
                 Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.LightGray.copy(alpha = 0.5f)))
                 ProfileOptionItem(
                     icon = Icons.Default.Policy,
-                    title = "ಗೌಪ್ಯತಾ ನೀತಿ / Privacy Policy",
+                    title = tr("ಗೌಪ್ಯತಾ ನೀತಿ", "Privacy Policy"),
                     onClick = { LegalLinks.open(profileContext, LegalLinks.PRIVACY_POLICY) }
                 )
                 Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.LightGray.copy(alpha = 0.5f)))
                 ProfileOptionItem(
                     icon = Icons.Default.Logout,
-                    title = "ಲಾಗ್ ಔಟ್ / Log Out",
+                    title = tr("ಲಾಗ್ ಔಟ್", "Log Out"),
                     textColor = Color.Red,
                     onClick = onLogout
                 )
                 Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.LightGray.copy(alpha = 0.5f)))
                 ProfileOptionItem(
                     icon = Icons.Default.DeleteForever,
-                    title = "ಖಾತೆ ಅಳಿಸಿ / Delete my account",
+                    title = tr("ಖಾತೆ ಅಳಿಸಿ", "Delete my account"),
                     textColor = Color.Red,
                     onClick = onDeleteAccount
                 )
@@ -2048,7 +2059,7 @@ fun AuditStep(
                 if (isCompleted) {
                     Icon(
                         imageVector = Icons.Default.Check,
-                        contentDescription = "Done",
+                        contentDescription = tr("ಮುಗಿದಿದೆ", "Done"),
                         tint = Color.White,
                         modifier = Modifier.size(12.dp)
                     )
@@ -2073,7 +2084,7 @@ fun AuditStep(
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "$titleKannada / $titleEnglish",
+                text = tr(titleKannada, titleEnglish),
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontWeight = if (isCompleted || isPending) FontWeight.Bold else FontWeight.Normal,
                     color = if (isCompleted || isPending) TextPrimary else TextSecondary
@@ -2087,13 +2098,13 @@ fun AuditStep(
                 )
             } else if (isPending) {
                 Text(
-                    text = "ಬಾಕಿ ಇದೆ / Pending action",
+                    text = tr("ಬಾಕಿ ಇದೆ", "Pending action"),
                     style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFFFF9800)),
                     fontSize = 11.sp
                 )
             } else {
                 Text(
-                    text = "ಕಾಯಲಾಗುತ್ತಿದೆ / Waiting",
+                    text = tr("ಕಾಯಲಾಗುತ್ತಿದೆ", "Waiting"),
                     style = MaterialTheme.typography.bodySmall.copy(color = TextSecondary),
                     fontSize = 11.sp
                 )
@@ -2110,8 +2121,8 @@ fun ContractsTab(viewModel: ContractViewModel, isFarmer: Boolean, dashboardViewM
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { Toast.makeText(toastContext, it, Toast.LENGTH_LONG).show() }
     }
-    val dateFormatter = remember { SimpleDateFormat("dd MMM yyyy HH:mm", Locale.getDefault()) }
-    val shortDateFormatter = remember { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()) }
+    val dateFormatter = remember { SimpleDateFormat("dd MMM yyyy HH:mm", AppLanguage.locale) }
+    val shortDateFormatter = remember { SimpleDateFormat("dd MMM yyyy", AppLanguage.locale) }
 
     // When the state changes, update the dialog's current active contract to get the latest database fields
     LaunchedEffect(uiState) {
@@ -2123,8 +2134,8 @@ fun ContractsTab(viewModel: ContractViewModel, isFarmer: Boolean, dashboardViewM
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         CompactScreenHeader(
-            title = "ಒಪ್ಪಂದಗಳು / Contracts",
-            subtitle = if (isFarmer) "ಸಕ್ರಿಯ ಕಾರ್ಮಿಕರು / Active Workers" else "ಅಂಗೀಕೃತ ಕೆಲಸಗಳು / Accepted Jobs"
+            title = tr("ಒಪ್ಪಂದಗಳು", "Contracts"),
+            subtitle = if (isFarmer) tr("ಸಕ್ರಿಯ ಕಾರ್ಮಿಕರು", "Active Workers") else tr("ಅಂಗೀಕೃತ ಕೆಲಸಗಳು", "Accepted Jobs")
         )
 
         when (val state = uiState) {
@@ -2166,12 +2177,12 @@ fun ContractsTab(viewModel: ContractViewModel, isFarmer: Boolean, dashboardViewM
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = if (isFarmer) "ಕಾರ್ಮಿಕ / Worker: ${contract.labourerName}" else "ರೈತ / Farmer: ${contract.farmerName}",
+                                    text = if (isFarmer) tr("ಕಾರ್ಮಿಕ", "Worker") + ": ${contract.labourerName}" else tr("ರೈತ", "Farmer") + ": ${contract.farmerName}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextPrimary
                                 )
                                 Text(
-                                    text = "ಕೂಲಿ / Wage: ₹${contract.agreedWage.toLong()}/day × ${contract.durationDays} = ₹${contract.payableAmount().toLong()}",
+                                    text = tr("ಕೂಲಿ", "Wage") + ": ₹${contract.agreedWage.toLong()}/${tr("ದಿನ", "day")} × ${contract.durationDays} = ₹${contract.payableAmount().toLong()}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Medium,
                                     color = PrimaryGreen
@@ -2210,7 +2221,7 @@ fun ContractsTab(viewModel: ContractViewModel, isFarmer: Boolean, dashboardViewM
                                             .padding(horizontal = 8.dp, vertical = 4.dp)
                                     ) {
                                         Text(
-                                            text = contract.contractStatus,
+                                            text = label(contract.contractStatus),
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontWeight = FontWeight.Bold,
                                                 color = badgeTextColor
@@ -2236,28 +2247,28 @@ fun ContractsTab(viewModel: ContractViewModel, isFarmer: Boolean, dashboardViewM
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     Text(
-                        text = "ಒಪ್ಪಂದದ ವಿವರಗಳು / Contract Details",
+                        text = tr("ಒಪ್ಪಂದದ ವಿವರಗಳು", "Contract Details"),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = PrimaryGreen)
                     )
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    Text("ಕೆಲಸ / Job: ${contract.jobTitle}", fontWeight = FontWeight.SemiBold)
+                    Text(tr("ಕೆಲಸ", "Job") + ": ${contract.jobTitle}", fontWeight = FontWeight.SemiBold)
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(text = "ರೈತ / Farmer: ${contract.farmerName}")
-                    Text(text = "ಕಾರ್ಮಿಕ / Labourer: ${contract.labourerName}")
+                    Text(text = tr("ರೈತ", "Farmer") + ": ${contract.farmerName}")
+                    Text(text = tr("ಕಾರ್ಮಿಕ", "Labourer") + ": ${contract.labourerName}")
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(text = "ಗೊತ್ತುಪಡಿಸಿದ ಕೂಲಿ / Wage: ₹${contract.agreedWage.toLong()}/day × ${contract.durationDays} day(s)", color = PrimaryGreen, fontWeight = FontWeight.Bold)
-                    Text(text = "ಒಟ್ಟು ಮೊತ್ತ / Total: ₹${contract.payableAmount().toLong()}", fontWeight = FontWeight.Bold)
-                    Text(text = "ದಿನಾಂಕ / Date: ${contract.jobDate?.let { shortDateFormatter.format(it) } ?: ""}")
+                    Text(text = tr("ಗೊತ್ತುಪಡಿಸಿದ ಕೂಲಿ", "Wage") + ": ₹${contract.agreedWage.toLong()}/${tr("ದಿನ", "day")} × ${contract.durationDays} ${tr("ದಿನ", "day(s)")}", color = PrimaryGreen, fontWeight = FontWeight.Bold)
+                    Text(text = tr("ಒಟ್ಟು ಮೊತ್ತ", "Total") + ": ₹${contract.payableAmount().toLong()}", fontWeight = FontWeight.Bold)
+                    Text(text = tr("ದಿನಾಂಕ", "Date") + ": ${contract.jobDate?.let { shortDateFormatter.format(it) } ?: ""}")
                     
                     Spacer(modifier = Modifier.height(16.dp))
                     HorizontalDivider(color = Color.LightGray.copy(alpha = 0.5f))
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    Text("ಒಪ್ಪಂದದ ಸ್ಥಿತಿ / Contract Status: ${contract.contractStatus}", fontWeight = FontWeight.Bold)
+                    Text(tr("ಒಪ್ಪಂದದ ಸ್ಥಿತಿ", "Contract Status") + ": ${label(contract.contractStatus)}", fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    Text("ಆಡಿಟ್ ವಿವರಗಳು / Audit Trail:", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    Text(tr("ಆಡಿಟ್ ವಿವರಗಳು", "Audit Trail:"), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     Spacer(modifier = Modifier.height(8.dp))
 
                     // Step 1: Created
@@ -2303,7 +2314,7 @@ fun ContractsTab(viewModel: ContractViewModel, isFarmer: Boolean, dashboardViewM
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 if (contract.paymentStatus.isNotEmpty()) {
                                     Text(
-                                        text = "ಪಾವತಿ ಸ್ಥಿತಿ / Payment Status: ${contract.paymentStatus}",
+                                        text = tr("ಪಾವತಿ ಸ್ಥಿತಿ", "Payment Status") + ": ${label(contract.paymentStatus)}",
                                         style = MaterialTheme.typography.bodySmall.copy(
                                             fontWeight = FontWeight.Bold,
                                             color = if (contract.paymentStatus == Contract.PAYMENT_CONFIRMED || contract.paymentStatus == "PAID" || contract.paymentStatus == "SUCCESS") PrimaryGreen else Color(0xFFE91E63)
@@ -2312,14 +2323,14 @@ fun ContractsTab(viewModel: ContractViewModel, isFarmer: Boolean, dashboardViewM
                                 }
                                 if (contract.paymentMethod.isNotEmpty()) {
                                     Text(
-                                        text = "ವಿಧಾನ / Method: ${contract.paymentMethod}",
+                                        text = tr("ವಿಧಾನ", "Method") + ": ${label(contract.paymentMethod)}",
                                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, color = TextSecondary)
                                     )
                                 }
                                 val txnId = if (contract.razorpayPaymentId.isNotEmpty()) contract.razorpayPaymentId else contract.transactionId
                                 if (txnId.isNotEmpty()) {
                                     Text(
-                                        text = "ವಹಿವಾಟು ಐಡಿ / Transaction ID: $txnId",
+                                        text = tr("ವಹಿವಾಟು ಐಡಿ", "Transaction ID") + ": $txnId",
                                         style = MaterialTheme.typography.bodySmall.copy(
                                             fontWeight = FontWeight.Bold,
                                             color = TextSecondary
@@ -2353,7 +2364,7 @@ fun ContractsTab(viewModel: ContractViewModel, isFarmer: Boolean, dashboardViewM
 
                     Spacer(modifier = Modifier.height(8.dp))
                     TextButton(onClick = { selectedContract = null }, modifier = Modifier.fillMaxWidth()) {
-                        Text("ಮುಚ್ಚಿ / Close", color = TextSecondary)
+                        Text(tr("ಮುಚ್ಚಿ", "Close"), color = TextSecondary)
                     }
                 }
             }
@@ -2391,36 +2402,35 @@ private fun LabourerContractActions(
             enabled = !isBusy,
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
-        ) { Text("ಕೆಲಸ ಮುಗಿದಿದೆ ಎಂದು ವಿನಂತಿಸಿ / Request Completion") }
+        ) { Text(tr("ಕೆಲಸ ಮುಗಿದಿದೆ ಎಂದು ವಿನಂತಿಸಿ", "Request Completion")) }
 
         Contract.STATUS_COMPLETION_REQUESTED -> StatusNote(
-            "ವಿನಂತಿಯನ್ನು ಕಳುಹಿಸಲಾಗಿದೆ / Completion Requested\n(ರೈತರ ಅನುಮೋದನೆಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ / Waiting for Farmer's Approval)"
+            tr("ವಿನಂತಿಯನ್ನು ಕಳುಹಿಸಲಾಗಿದೆ\n(ರೈತರ ಅನುಮೋದನೆಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ)", "Completion Requested\n(Waiting for Farmer's Approval)")
         )
 
         Contract.STATUS_PAYMENT_PENDING -> StatusNote(
-            "ರೈತರು ₹${contract.payableAmount().toLong()} ಪಾವತಿಸಬೇಕಿದೆ / Waiting for the farmer to pay ₹${contract.payableAmount().toLong()}",
+            tr("ರೈತರು ₹${contract.payableAmount().toLong()} ಪಾವತಿಸಬೇಕಿದೆ", "Waiting for the farmer to pay ₹${contract.payableAmount().toLong()}"),
             background = Color(0xFFFFF3E0), color = Color(0xFFE65100)
         )
 
         Contract.STATUS_PAID -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             StatusNote(
-                "ರೈತರು ₹${contract.payableAmount().toLong()} ಪಾವತಿಸಿದ್ದಾರೆ (${contract.paymentMethod}). ಹಣ ಬಂದಿದೆಯೇ?\n" +
-                    "The farmer says they paid ₹${contract.payableAmount().toLong()} (${contract.paymentMethod}). Did you receive it?"
+                tr("ರೈತರು ₹${contract.payableAmount().toLong()} ಪಾವತಿಸಿದ್ದಾರೆ (${label(contract.paymentMethod)}). ಹಣ ಬಂದಿದೆಯೇ?", "The farmer says they paid ₹${contract.payableAmount().toLong()} (${label(contract.paymentMethod)}). Did you receive it?")
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onDispute, enabled = !isBusy, modifier = Modifier.weight(1f)) {
-                    Text("ಬಂದಿಲ್ಲ / Not received")
+                    Text(tr("ಬಂದಿಲ್ಲ", "Not received"))
                 }
                 Button(
                     onClick = onConfirmReceived,
                     enabled = !isBusy,
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
-                ) { Text("ಬಂದಿದೆ / Received") }
+                ) { Text(tr("ಬಂದಿದೆ", "Received")) }
             }
         }
 
-        Contract.STATUS_COMPLETED -> StatusNote("ಪೂರ್ಣಗೊಂಡಿದೆ / Completed and paid ✓")
+        Contract.STATUS_COMPLETED -> StatusNote(tr("ಪೂರ್ಣಗೊಂಡಿದೆ", "Completed and paid ✓"))
     }
 }
 
@@ -2443,7 +2453,7 @@ private fun FarmerContractActions(
     }
 
     when (contract.contractStatus) {
-        Contract.STATUS_ACTIVE -> StatusNote("ಕೆಲಸ ನಡೆಯುತ್ತಿದೆ / Work in progress")
+        Contract.STATUS_ACTIVE -> StatusNote(tr("ಕೆಲಸ ನಡೆಯುತ್ತಿದೆ", "Work in progress"))
 
         Contract.STATUS_COMPLETION_REQUESTED -> Row(
             modifier = Modifier.fillMaxWidth(),
@@ -2453,24 +2463,24 @@ private fun FarmerContractActions(
                 onClick = { viewModel.rejectCompletionRequest(contract.contractId) },
                 enabled = !isBusy,
                 modifier = Modifier.weight(1f)
-            ) { Text("ತಿರಸ್ಕರಿಸಿ / Reject") }
+            ) { Text(tr("ತಿರಸ್ಕರಿಸಿ", "Reject")) }
             Button(
                 onClick = { viewModel.approveCompletion(contract.contractId) },
                 enabled = !isBusy,
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
-            ) { Text("ಅನುಮೋದಿಸಿ / Approve") }
+            ) { Text(tr("ಅನುಮೋದಿಸಿ", "Approve")) }
         }
 
         Contract.STATUS_PAYMENT_PENDING -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (contract.paymentStatus == Contract.PAYMENT_DISPUTED) {
                 StatusNote(
-                    "ಕಾರ್ಮಿಕರು ಹಣ ಬಂದಿಲ್ಲ ಎಂದಿದ್ದಾರೆ / The worker says the payment did not arrive. Please check and pay again.",
+                    tr("ಕಾರ್ಮಿಕರು ಹಣ ಬಂದಿಲ್ಲ ಎಂದಿದ್ದಾರೆ. ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪಾವತಿಸಿ.", "The worker says the payment did not arrive. Please check and pay again."),
                     background = Color(0xFFFFEBEE), color = Color(0xFFC62828)
                 )
             }
             StatusNote(
-                "${contract.labourerName} ಅವರಿಗೆ ₹${amount.toLong()} ಪಾವತಿಸಿ / Pay ₹${amount.toLong()} to ${contract.labourerName}",
+                tr("${contract.labourerName} ಅವರಿಗೆ ₹${amount.toLong()} ಪಾವತಿಸಿ", "Pay ₹${amount.toLong()} to ${contract.labourerName}"),
                 background = Color(0xFFFFF3E0), color = Color(0xFFE65100)
             )
             val vpa = upiId
@@ -2485,19 +2495,19 @@ private fun FarmerContractActions(
                             .appendQueryParameter("tn", "Okalla Mitra: ${contract.jobTitle}".take(50))
                             .build()
                         try {
-                            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, uri), "Pay with UPI"))
+                            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, uri), tr("UPI ಮೂಲಕ ಪಾವತಿಸಿ", "Pay with UPI")))
                         } catch (e: android.content.ActivityNotFoundException) {
-                            Toast.makeText(context, "UPI ಆ್ಯಪ್ ಕಂಡುಬಂದಿಲ್ಲ / No UPI app found", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, tr("UPI ಆ್ಯಪ್ ಕಂಡುಬಂದಿಲ್ಲ", "No UPI app found"), Toast.LENGTH_LONG).show()
                         }
                     },
                     enabled = !isBusy,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
-                ) { Text("UPI ಮೂಲಕ ಪಾವತಿಸಿ / Pay via UPI") }
+                ) { Text(tr("UPI ಮೂಲಕ ಪಾವತಿಸಿ", "Pay via UPI")) }
                 OutlinedTextField(
                     value = upiReference,
                     onValueChange = { upiReference = it.filter { ch -> ch.isLetterOrDigit() }.take(30) },
-                    label = { Text("UPI ಉಲ್ಲೇಖ ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ) / UPI ref no. (optional)") },
+                    label = { Text(tr("UPI ಉಲ್ಲೇಖ ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ)", "UPI ref no. (optional)")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -2505,10 +2515,10 @@ private fun FarmerContractActions(
                     onClick = { viewModel.markPaid(contract.contractId, Contract.METHOD_UPI, upiReference) },
                     enabled = !isBusy,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("UPI ಮೂಲಕ ಪಾವತಿಸಿದ್ದೇನೆ / I paid via UPI") }
+                ) { Text(tr("UPI ಮೂಲಕ ಪಾವತಿಸಿದ್ದೇನೆ", "I paid via UPI")) }
             } else if (vpa != null) {
                 Text(
-                    "ಈ ಕಾರ್ಮಿಕರು UPI ID ಸೇರಿಸಿಲ್ಲ / This worker has not added a UPI ID.",
+                    tr("ಈ ಕಾರ್ಮಿಕರು UPI ID ಸೇರಿಸಿಲ್ಲ", "This worker has not added a UPI ID."),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
@@ -2517,29 +2527,29 @@ private fun FarmerContractActions(
                 onClick = { showCashConfirm = true },
                 enabled = !isBusy,
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("ನಗದು ನೀಡಿದ್ದೇನೆ / I paid in cash") }
+            ) { Text(tr("ನಗದು ನೀಡಿದ್ದೇನೆ", "I paid in cash")) }
         }
 
         Contract.STATUS_PAID -> StatusNote(
-            "ಪಾವತಿ ದಾಖಲಿಸಲಾಗಿದೆ. ಕಾರ್ಮಿಕರ ದೃಢೀಕರಣಕ್ಕಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ / Payment recorded. Waiting for the worker to confirm."
+            tr("ಪಾವತಿ ದಾಖಲಿಸಲಾಗಿದೆ. ಕಾರ್ಮಿಕರ ದೃಢೀಕರಣಕ್ಕಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ", "Payment recorded. Waiting for the worker to confirm.")
         )
 
-        Contract.STATUS_COMPLETED -> StatusNote("ಪೂರ್ಣಗೊಂಡಿದೆ / Completed and paid ✓")
+        Contract.STATUS_COMPLETED -> StatusNote(tr("ಪೂರ್ಣಗೊಂಡಿದೆ", "Completed and paid ✓"))
     }
 
     if (showCashConfirm) {
         AlertDialog(
             onDismissRequest = { showCashConfirm = false },
-            title = { Text("ನಗದು ಪಾವತಿ / Cash payment") },
-            text = { Text("${contract.labourerName} ಅವರಿಗೆ ₹${amount.toLong()} ನಗದು ನೀಡಿದ್ದೀರಾ?\nDid you hand ₹${amount.toLong()} in cash to ${contract.labourerName}?") },
+            title = { Text(tr("ನಗದು ಪಾವತಿ", "Cash payment")) },
+            text = { Text(tr("${contract.labourerName} ಅವರಿಗೆ ₹${amount.toLong()} ನಗದು ನೀಡಿದ್ದೀರಾ?", "Did you hand ₹${amount.toLong()} in cash to ${contract.labourerName}?")) },
             confirmButton = {
                 TextButton(onClick = {
                     showCashConfirm = false
                     viewModel.markPaid(contract.contractId, Contract.METHOD_CASH, "")
-                }) { Text("ಹೌದು / Yes") }
+                }) { Text(tr("ಹೌದು", "Yes")) }
             },
             dismissButton = {
-                TextButton(onClick = { showCashConfirm = false }) { Text("ಇಲ್ಲ / No") }
+                TextButton(onClick = { showCashConfirm = false }) { Text(tr("ಇಲ್ಲ", "No")) }
             }
         )
     }
@@ -2555,17 +2565,17 @@ private fun profileStats(isFarmer: Boolean): List<Pair<String, Int>> {
         val jobsState by hiltViewModel<FarmerJobsViewModel>().uiState.collectAsState()
         val jobs = (jobsState as? FarmerJobsUiState.Success)?.jobs.orEmpty()
         listOf(
-            "ತೆರೆದ ಕೆಲಸ\nOpen jobs" to jobs.count { it.status == Job.STATUS_OPEN && !it.isExpired() },
-            "ನೇಮಕ\nWorkers hired" to contractList.size,
-            "ಮುಕ್ತಾಯ\nCompleted" to completed
+            tr("ತೆರೆದ ಕೆಲಸ", "Open jobs") to jobs.count { it.status == Job.STATUS_OPEN && !it.isExpired() },
+            tr("ನೇಮಕ", "Workers hired") to contractList.size,
+            tr("ಮುಕ್ತಾಯ", "Completed") to completed
         )
     } else {
         val appsState by hiltViewModel<LabourerApplicationsViewModel>().uiState.collectAsState()
         val apps = (appsState as? LabourerApplicationsUiState.Success)?.applications.orEmpty()
         listOf(
-            "ಅರ್ಜಿಗಳು\nApplied" to apps.size,
-            "ಸಿಕ್ಕ ಕೆಲಸ\nJobs got" to contractList.size,
-            "ಮುಕ್ತಾಯ\nCompleted" to completed
+            tr("ಅರ್ಜಿಗಳು", "Applied") to apps.size,
+            tr("ಸಿಕ್ಕ ಕೆಲಸ", "Jobs got") to contractList.size,
+            tr("ಮುಕ್ತಾಯ", "Completed") to completed
         )
     }
 }

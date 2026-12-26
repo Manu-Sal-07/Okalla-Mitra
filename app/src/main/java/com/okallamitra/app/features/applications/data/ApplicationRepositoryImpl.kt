@@ -1,5 +1,6 @@
 package com.okallamitra.app.features.applications.data
 
+import com.okallamitra.app.i18n.tr
 import android.util.Log
 import com.okallamitra.app.features.applications.data.model.JobApplication
 import com.okallamitra.app.features.applications.domain.ApplicationRepository
@@ -29,7 +30,7 @@ class ApplicationRepositoryImpl @Inject constructor(
 
         firestore.runTransaction { tx ->
             if (tx.get(ref).exists()) {
-                throw IllegalStateException("ಈಗಾಗಲೇ ಅರ್ಜಿ ಸಲ್ಲಿಸಲಾಗಿದೆ / You have already applied to this job")
+                throw IllegalStateException(tr("ಈಗಾಗಲೇ ಅರ್ಜಿ ಸಲ್ಲಿಸಲಾಗಿದೆ", "You have already applied to this job"))
             }
             tx.set(ref, appWithId)
         }
@@ -145,13 +146,13 @@ class ApplicationRepositoryImpl @Inject constructor(
 
             // Guards: only a PENDING application on an OPEN job with free slots can be accepted.
             if (!appDoc.exists() || !jobDoc.exists()) {
-                throw IllegalStateException("ಅರ್ಜಿ ಅಥವಾ ಕೆಲಸ ಕಂಡುಬಂದಿಲ್ಲ / Application or job no longer exists")
+                throw IllegalStateException(tr("ಅರ್ಜಿ ಅಥವಾ ಕೆಲಸ ಕಂಡುಬಂದಿಲ್ಲ", "Application or job no longer exists"))
             }
             if (appDoc.getString("status") != JobApplication.STATUS_PENDING) {
-                throw IllegalStateException("ಈ ಅರ್ಜಿ ಈಗಾಗಲೇ ನಿರ್ಧರಿಸಲಾಗಿದೆ / This application was already handled")
+                throw IllegalStateException(tr("ಈ ಅರ್ಜಿ ಈಗಾಗಲೇ ನಿರ್ಧರಿಸಲಾಗಿದೆ", "This application was already handled"))
             }
             if (jobDoc.getString("status") != Job.STATUS_OPEN || workersApplied >= workersNeeded) {
-                throw IllegalStateException("ಈ ಕೆಲಸ ಈಗಾಗಲೇ ಭರ್ತಿಯಾಗಿದೆ / This job is already filled")
+                throw IllegalStateException(tr("ಈ ಕೆಲಸ ಈಗಾಗಲೇ ಭರ್ತಿಯಾಗಿದೆ", "This job is already filled"))
             }
 
             // 1. Update application status to ACCEPTED
@@ -265,7 +266,7 @@ class ApplicationRepositoryImpl @Inject constructor(
                 val jobTitle = doc.getString("jobTitle") ?: ""
 
                 if (doc.getString("status") != JobApplication.STATUS_PENDING) {
-                    trySend(Result.failure(IllegalStateException("ಈ ಅರ್ಜಿ ಈಗಾಗಲೇ ನಿರ್ಧರಿಸಲಾಗಿದೆ / This application was already handled")))
+                    trySend(Result.failure(IllegalStateException(tr("ಈ ಅರ್ಜಿ ಈಗಾಗಲೇ ನಿರ್ಧರಿಸಲಾಗಿದೆ", "This application was already handled"))))
                     close()
                     return@addOnSuccessListener
                 }
@@ -307,7 +308,7 @@ class ApplicationRepositoryImpl @Inject constructor(
         firestore.runTransaction { tx ->
             val status = tx.get(ref).getString("status")
             if (status != JobApplication.STATUS_PENDING) {
-                throw IllegalStateException("ಈ ಅರ್ಜಿಯನ್ನು ಈಗ ಹಿಂಪಡೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ / This application can no longer be withdrawn")
+                throw IllegalStateException(tr("ಈ ಅರ್ಜಿಯನ್ನು ಈಗ ಹಿಂಪಡೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ", "This application can no longer be withdrawn"))
             }
             tx.update(ref, mapOf("status" to JobApplication.STATUS_WITHDRAWN, "updatedAt" to Date()))
         }

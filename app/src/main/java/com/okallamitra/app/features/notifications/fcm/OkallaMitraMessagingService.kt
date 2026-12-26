@@ -1,5 +1,7 @@
 package com.okallamitra.app.features.notifications.fcm
 
+import com.okallamitra.app.i18n.tr
+import com.okallamitra.app.i18n.trSaved
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -34,10 +36,10 @@ class OkallaMitraMessagingService : FirebaseMessagingService() {
         super.onMessageReceived(message)
         Log.d(TAG, "FCM message received: ${message.data}")
 
-        val title = message.notification?.title ?: message.data["title"] ?: "ಒಕಲ ಮಿತ್ರ / Okalla Mitra"
+        val title = message.notification?.title ?: message.data["title"] ?: tr("ಒಕ್ಕಲ ಮಿತ್ರ", "Okalla Mitra")
         val body = message.notification?.body ?: message.data["message"] ?: ""
 
-        showNotification(title, body)
+        showNotification(trSaved(title), trSaved(body))
     }
 
     private fun showNotification(title: String, body: String) {
@@ -50,7 +52,7 @@ class OkallaMitraMessagingService : FirebaseMessagingService() {
                 CHANNEL_NAME,
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "ಕೆಲಸ ಅಪ್ಡೇಟ್‌ಗಳು ಮತ್ತು ಅರ್ಜಿ ಸ್ಥಿತಿ / Job updates and application status"
+                description = tr("ಕೆಲಸ ಅಪ್ಡೇಟ್‌ಗಳು ಮತ್ತು ಅರ್ಜಿ ಸ್ಥಿತಿ", "Job updates and application status")
                 enableVibration(true)
             }
             notificationManager.createNotificationChannel(channel)

@@ -1,5 +1,6 @@
 package com.okallamitra.app.features.account.ui
 
+import com.okallamitra.app.i18n.tr
 import android.app.Activity
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -68,7 +69,7 @@ class DeleteAccountViewModel @Inject constructor(
     private fun sendOtp(activity: Activity) {
         val phone = accountRepository.currentPhoneNumber()
         if (phone.isNullOrBlank()) {
-            _state.value = DeleteAccountState.Error("Phone number not found. Please log out and log in again.")
+            _state.value = DeleteAccountState.Error(tr("ಫೋನ್ ಸಂಖ್ಯೆ ಸಿಗಲಿಲ್ಲ. ಲಾಗ್ ಔಟ್ ಮಾಡಿ ಮತ್ತೆ ಲಾಗಿನ್ ಆಗಿ.", "Phone number not found. Please log out and log in again."))
             return
         }
         _state.value = DeleteAccountState.SendingOtp
@@ -102,7 +103,7 @@ class DeleteAccountViewModel @Inject constructor(
                 .onFailure { e ->
                     val current = accountRepository.currentPhoneNumber().orEmpty()
                     if (e is FirebaseAuthInvalidCredentialsException) {
-                        _state.value = DeleteAccountState.EnterOtp(current, "ತಪ್ಪಾದ OTP / Wrong OTP, please try again")
+                        _state.value = DeleteAccountState.EnterOtp(current, tr("ತಪ್ಪಾದ OTP, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ", "Wrong OTP, please try again"))
                     } else {
                         fail(e)
                     }
@@ -123,10 +124,10 @@ class DeleteAccountViewModel @Inject constructor(
         Log.e(TAG, "Account deletion failed", e)
         _state.value = DeleteAccountState.Error(
             when (e) {
-                is FirebaseNetworkException -> "ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ / No internet. Please try again."
+                is FirebaseNetworkException -> tr("ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", "No internet. Please try again.")
                 is FirebaseAuthRecentLoginRequiredException ->
-                    "ದಯವಿಟ್ಟು ಲಾಗ್ ಔಟ್ ಮಾಡಿ ಮತ್ತೆ ಲಾಗಿನ್ ಆಗಿ, ನಂತರ ಪ್ರಯತ್ನಿಸಿ / Please log out, log in again and retry."
-                else -> e.message ?: "ಏನೋ ತಪ್ಪಾಗಿದೆ / Something went wrong. Please try again."
+                    tr("ದಯವಿಟ್ಟು ಲಾಗ್ ಔಟ್ ಮಾಡಿ ಮತ್ತೆ ಲಾಗಿನ್ ಆಗಿ, ನಂತರ ಪ್ರಯತ್ನಿಸಿ", "Please log out, log in again and retry.")
+                else -> e.message ?: tr("ಏನೋ ತಪ್ಪಾಗಿದೆ", "Something went wrong. Please try again.")
             }
         )
     }

@@ -1,5 +1,6 @@
 package com.okallamitra.app.features.profile.ui
 
+import com.okallamitra.app.i18n.tr
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,7 +85,7 @@ class FarmerProfileViewModel @Inject constructor(
                 }
                 result.onFailure { error ->
                     Log.e(TAG, "Failed to load farmer profile", error)
-                    _uiState.value = FarmerUiState.Error(error.localizedMessage ?: "Failed to load profile")
+                    _uiState.value = FarmerUiState.Error(error.localizedMessage ?: tr("ಪ್ರೊಫೈಲ್ ಲೋಡ್ ಆಗಲಿಲ್ಲ", "Failed to load profile"))
                 }
             }
         }
@@ -118,7 +119,7 @@ class FarmerProfileViewModel @Inject constructor(
 
         val uid = authRepository.getCurrentUser()?.uid
         if (uid == null) {
-            _uiState.value = FarmerUiState.Error("User not authenticated")
+            _uiState.value = FarmerUiState.Error(tr("ದಯವಿಟ್ಟು ಮತ್ತೆ ಲಾಗಿನ್ ಆಗಿ", "Please log in again"))
             return
         }
 
@@ -147,13 +148,13 @@ class FarmerProfileViewModel @Inject constructor(
                         }
                         userUpdateResult.onFailure { error ->
                             Log.e(TAG, "Failed to update user profile flag", error)
-                            _uiState.value = FarmerUiState.Error(error.localizedMessage ?: "Failed to complete onboarding")
+                            _uiState.value = FarmerUiState.Error(error.localizedMessage ?: tr("ಪ್ರೊಫೈಲ್ ಉಳಿಸಲಾಗಲಿಲ್ಲ", "Failed to complete onboarding"))
                         }
                     }
                 }
                 result.onFailure { error ->
                     Log.e(TAG, "Failed to save farmer profile", error)
-                    _uiState.value = FarmerUiState.Error(error.localizedMessage ?: "Failed to save profile")
+                    _uiState.value = FarmerUiState.Error(error.localizedMessage ?: tr("ಪ್ರೊಫೈಲ್ ಉಳಿಸಲಾಗಲಿಲ್ಲ", "Failed to save profile"))
                 }
             }
         }
@@ -163,35 +164,35 @@ class FarmerProfileViewModel @Inject constructor(
         var isValid = true
 
         if (name.trim().isEmpty()) {
-            nameError = "ಹೆಸರು ಅಗತ್ಯವಿದೆ / Name is required"
+            nameError = tr("ಹೆಸರು ಅಗತ್ಯವಿದೆ", "Name is required")
             isValid = false
         } else {
             nameError = null
         }
 
         if (phone.length != 10 || !phone.all { it.isDigit() }) {
-            phoneError = "ಸರಿಯಾದ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ / Enter a valid 10-digit number"
+            phoneError = tr("ಸರಿಯಾದ 10-ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ", "Enter a valid 10-digit number")
             isValid = false
         } else {
             phoneError = null
         }
 
         if (district.trim().isEmpty()) {
-            districtError = "ಜಿಲ್ಲೆ ಅಗತ್ಯವಿದೆ / District is required"
+            districtError = tr("ಜಿಲ್ಲೆ ಅಗತ್ಯವಿದೆ", "District is required")
             isValid = false
         } else {
             districtError = null
         }
 
         if (taluk.trim().isEmpty()) {
-            talukError = "ತಾಲ್ಲೂಕು ಅಗತ್ಯವಿದೆ / Taluk is required"
+            talukError = tr("ತಾಲ್ಲೂಕು ಅಗತ್ಯವಿದೆ", "Taluk is required")
             isValid = false
         } else {
             talukError = null
         }
 
         if (village.trim().isEmpty()) {
-            villageError = "ಗ್ರಾಮ ಅಗತ್ಯವಿದೆ / Village is required"
+            villageError = tr("ಗ್ರಾಮ ಅಗತ್ಯವಿದೆ", "Village is required")
             isValid = false
         } else {
             villageError = null
@@ -199,14 +200,14 @@ class FarmerProfileViewModel @Inject constructor(
 
         val size = farmSize.toDoubleOrNull()
         if (size == null || size <= 0) {
-            farmSizeError = "ಸರಿಯಾದ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ (ಎಕರೆಗಳಲ್ಲಿ) / Enter a valid farm size (in acres)"
+            farmSizeError = tr("ಸರಿಯಾದ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ (ಎಕರೆಗಳಲ್ಲಿ)", "Enter a valid farm size (in acres)")
             isValid = false
         } else {
             farmSizeError = null
         }
 
         if (primaryCrop.trim().isEmpty()) {
-            primaryCropError = "ಮುಖ್ಯ ಬೆಳೆ ಅಗತ್ಯವಿದೆ / Primary crop is required"
+            primaryCropError = tr("ಮುಖ್ಯ ಬೆಳೆ ಅಗತ್ಯವಿದೆ", "Primary crop is required")
             isValid = false
         } else {
             primaryCropError = null

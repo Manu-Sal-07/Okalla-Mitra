@@ -1,5 +1,6 @@
 package com.okallamitra.app.features.notifications.ui
 
+import com.okallamitra.app.i18n.tr
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +57,7 @@ class NotificationViewModel @Inject constructor(
                 }
                 result.onFailure { error ->
                     Log.e(TAG, "Failed to load notifications", error)
-                    _uiState.value = NotificationUiState.Error(error.message ?: "Unknown error")
+                    _uiState.value = NotificationUiState.Error(error.message ?: tr("ಏನೋ ತಪ್ಪಾಗಿದೆ", "Unknown error"))
                 }
             }
         }

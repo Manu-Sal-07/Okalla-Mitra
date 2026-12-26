@@ -1,5 +1,6 @@
 package com.okallamitra.app.features.auth.ui
 
+import com.okallamitra.app.i18n.tr
 import android.app.Activity
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -70,7 +71,7 @@ class AuthViewModel @Inject constructor(
 
             override fun onVerificationFailed(e: FirebaseException) {
                 Log.e(TAG, "onVerificationFailed: OTP send failed", e)
-                _authState.value = AuthState.Error(e.localizedMessage ?: "OTP verification failed")
+                _authState.value = AuthState.Error(e.localizedMessage ?: tr("OTP ಪರಿಶೀಲನೆ ವಿಫಲವಾಗಿದೆ", "OTP verification failed"))
             }
 
             override fun onCodeSent(
@@ -91,7 +92,7 @@ class AuthViewModel @Inject constructor(
         val id = verificationId
         if (id == null) {
             Log.e(TAG, "verifyOtp failed: Verification ID is null")
-            _authState.value = AuthState.Error("Verification ID is missing. Please resend OTP.")
+            _authState.value = AuthState.Error(tr("ದಯವಿಟ್ಟು OTP ಮರುಕಳುಹಿಸಿ.", "Verification ID is missing. Please resend OTP."))
             return
         }
 
@@ -104,7 +105,7 @@ class AuthViewModel @Inject constructor(
                 }
                 result.onFailure { error ->
                     Log.e(TAG, "verifyOtp: Failure", error)
-                    _authState.value = AuthState.Error(error.localizedMessage ?: "OTP verification failed")
+                    _authState.value = AuthState.Error(error.localizedMessage ?: tr("OTP ಪರಿಶೀಲನೆ ವಿಫಲವಾಗಿದೆ", "OTP verification failed"))
                 }
             }
         }
@@ -117,7 +118,7 @@ class AuthViewModel @Inject constructor(
                 result.onSuccess { user -> checkUserExists(user.uid) }
                 result.onFailure { error ->
                     Log.e(TAG, "Auto sign-in failed", error)
-                    _authState.value = AuthState.Error(error.localizedMessage ?: "OTP verification failed")
+                    _authState.value = AuthState.Error(error.localizedMessage ?: tr("OTP ಪರಿಶೀಲನೆ ವಿಫಲವಾಗಿದೆ", "OTP verification failed"))
                 }
             }
         }
@@ -153,7 +154,7 @@ class AuthViewModel @Inject constructor(
                 result.onFailure { error ->
                     // Do NOT treat this as a new user: that previously led to overwriting real profiles.
                     Log.e(TAG, "checkUserExists: Failed to check user profile", error)
-                    _authState.value = AuthState.Error("ಪ್ರೊಫೈಲ್ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ / Couldn't load your profile. Check your internet and try again.")
+                    _authState.value = AuthState.Error(tr("ಪ್ರೊಫೈಲ್ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ", "Couldn't load your profile. Check your internet and try again."))
                 }
             }
         }
@@ -192,7 +193,7 @@ class AuthViewModel @Inject constructor(
                 }
                 result.onFailure {
                     // Stay on splash with a Retry button instead of routing to role selection.
-                    _sessionError.value = "ಸಂಪರ್ಕ ವಿಫಲವಾಗಿದೆ / Couldn't connect. Check your internet."
+                    _sessionError.value = tr("ಸಂಪರ್ಕ ವಿಫಲವಾಗಿದೆ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ.", "Couldn't connect. Check your internet.")
                 }
             }
         }
@@ -202,7 +203,7 @@ class AuthViewModel @Inject constructor(
         val currentUser = authRepository.getCurrentUser()
         if (currentUser == null) {
             Log.e(TAG, "saveUserProfile failed: Current authenticated user is null")
-            _profileSaveState.value = ProfileSaveState.Error("User not authenticated")
+            _profileSaveState.value = ProfileSaveState.Error(tr("ದಯವಿಟ್ಟು ಮತ್ತೆ ಲಾಗಿನ್ ಆಗಿ", "Please log in again"))
             return
         }
 
@@ -224,7 +225,7 @@ class AuthViewModel @Inject constructor(
                 }
                 result.onFailure { error ->
                     Log.e(TAG, "saveUserProfile: Failure", error)
-                    _profileSaveState.value = ProfileSaveState.Error(error.localizedMessage ?: "Failed to save profile")
+                    _profileSaveState.value = ProfileSaveState.Error(error.localizedMessage ?: tr("ಪ್ರೊಫೈಲ್ ಉಳಿಸಲಾಗಲಿಲ್ಲ", "Failed to save profile"))
                 }
             }
         }

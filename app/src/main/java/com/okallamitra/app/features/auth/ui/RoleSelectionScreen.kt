@@ -1,5 +1,7 @@
 package com.okallamitra.app.features.auth.ui
 
+import com.okallamitra.app.i18n.LanguageToggle
+import com.okallamitra.app.i18n.tr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -57,38 +59,12 @@ fun RoleSelectionScreen(
         ) {
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Language Bar Indicator
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.TopEnd
-            ) {
-                Row(
-                    modifier = Modifier
-                        .background(MintGreen, shape = RoundedCornerShape(8.dp))
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Language,
-                        contentDescription = "Language",
-                        tint = PrimaryGreen,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "ಕನ್ನಡ / EN",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = PrimaryGreen
-                        )
-                    )
-                }
-            }
+            LanguageToggle(modifier = Modifier.align(Alignment.End))
 
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "ನಿಮ್ಮ ಪಾತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ\nSelect Your Role",
+                text = tr("ನಿಮ್ಮ ಪಾತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ", "Select Your Role"),
                 style = MaterialTheme.typography.headlineMedium.copy(
                     color = PrimaryGreen,
                     fontWeight = FontWeight.Bold
@@ -100,7 +76,7 @@ fun RoleSelectionScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "ನೀವು ಆಪ್ ಅನ್ನು ಹೇಗೆ ಬಳಸಲು ಬಯಸುತ್ತೀರಿ?\nHow would you like to use this app?",
+                text = tr("ನೀವು ಆಪ್ ಅನ್ನು ಹೇಗೆ ಬಳಸಲು ಬಯಸುತ್ತೀರಿ?", "How would you like to use this app?"),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 color = TextSecondary,
@@ -179,7 +155,7 @@ fun RoleSelectionScreen(
                     )
                 } else {
                     Text(
-                        text = "ಮುಂದುವರಿಯಿರಿ / Continue",
+                        text = tr("ಮುಂದುವರಿಯಿರಿ", "Continue"),
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
@@ -241,14 +217,14 @@ fun RoleCard(
             ) {
                 Icon(
                     imageVector = icon,
-                    contentDescription = titleEn,
+                    contentDescription = null,
                     tint = animatedIconTint,
                     modifier = Modifier.size(38.dp)
                 )
             }
             Spacer(modifier = Modifier.height(14.dp))
             Text(
-                text = "$titleKn / $titleEn",
+                text = tr(titleKn, titleEn),
                 style = MaterialTheme.typography.titleMedium.copy(
                     color = if (isSelected) PrimaryGreen else TextPrimary,
                     fontWeight = FontWeight.Bold
@@ -256,18 +232,10 @@ fun RoleCard(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = descKn,
+                text = tr(descKn, descEn),
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontWeight = FontWeight.Medium,
                     color = if (isSelected) PrimaryGreen.copy(alpha = 0.8f) else TextPrimary
-                ),
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = descEn,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    color = TextSecondary
                 ),
                 textAlign = TextAlign.Center
             )

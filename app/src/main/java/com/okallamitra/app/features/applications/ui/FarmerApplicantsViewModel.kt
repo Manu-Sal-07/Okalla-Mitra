@@ -1,5 +1,6 @@
 package com.okallamitra.app.features.applications.ui
 
+import com.okallamitra.app.i18n.tr
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +57,7 @@ class FarmerApplicantsViewModel @Inject constructor(
                 }
                 result.onFailure { error ->
                     Log.e(TAG, "Failed to load applicants for job: $jobId", error)
-                    _uiState.value = FarmerApplicantsUiState.Error(error.message ?: "ಅರ್ಜಿದಾರರನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ / Failed to load applicants.")
+                    _uiState.value = FarmerApplicantsUiState.Error(error.message ?: tr("ಅರ್ಜಿದಾರರನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ", "Failed to load applicants."))
                 }
             }
         }
@@ -79,16 +80,16 @@ class FarmerApplicantsViewModel @Inject constructor(
             result.onSuccess { _messages.tryEmit(successMsg) }
             result.onFailure {
                 Log.e(TAG, "Applicant action failed: $applicationId", it)
-                _messages.tryEmit(it.message ?: "ಏನೋ ತಪ್ಪಾಗಿದೆ / Something went wrong. Please try again.")
+                _messages.tryEmit(it.message ?: tr("ಏನೋ ತಪ್ಪಾಗಿದೆ", "Something went wrong. Please try again."))
             }
         }
     }
 
     fun acceptApplicant(applicationId: String, jobId: String) = runAction(
-        applicationId, "ಅಂಗೀಕರಿಸಲಾಗಿದೆ. ಒಪ್ಪಂದ ರಚಿಸಲಾಗಿದೆ / Accepted. A contract was created."
+        applicationId, tr("ಅಂಗೀಕರಿಸಲಾಗಿದೆ. ಒಪ್ಪಂದ ರಚಿಸಲಾಗಿದೆ", "Accepted. A contract was created.")
     ) { applicationRepository.acceptApplication(applicationId, jobId) }
 
     fun rejectApplicant(applicationId: String) = runAction(
-        applicationId, "ತಿರಸ್ಕರಿಸಲಾಗಿದೆ / Application rejected"
+        applicationId, tr("ತಿರಸ್ಕರಿಸಲಾಗಿದೆ", "Application rejected")
     ) { applicationRepository.rejectApplication(applicationId) }
 }

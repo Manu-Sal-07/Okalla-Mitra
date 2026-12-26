@@ -1,5 +1,6 @@
 package com.okallamitra.app.features.account.data
 
+import com.okallamitra.app.i18n.tr
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.PhoneAuthCredential
 import com.google.firebase.firestore.DocumentReference
@@ -50,7 +51,7 @@ class AccountRepositoryImpl @Inject constructor(
 
     override suspend fun deleteAccount() {
         val uid = uid()
-        check(openContractCount() == 0) { "Finish or settle your open contracts first." }
+        check(openContractCount() == 0) { tr("ಮೊದಲು ಬಾಕಿ ಒಪ್ಪಂದಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.", "Finish or settle your open contracts first.") }
 
         val deletes = mutableListOf<DocumentReference>()
 

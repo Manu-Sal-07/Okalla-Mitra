@@ -1,5 +1,7 @@
 package com.okallamitra.app.features.auth.ui
 
+import com.okallamitra.app.i18n.LanguageToggle
+import com.okallamitra.app.i18n.tr
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -103,7 +105,7 @@ fun PhoneInputScreen(
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Spacer(modifier = Modifier.height(16.dp))
+                LanguageToggle(modifier = Modifier.align(Alignment.End))
 
                 // Brand Icon Circle with subtle inner border and shadow
                 Box(
@@ -163,7 +165,7 @@ fun PhoneInputScreen(
                         modifier = Modifier.padding(20.dp)
                     ) {
                         Text(
-                            text = "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಪರಿಶೀಲನೆ / Phone Verification",
+                            text = tr("ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಪರಿಶೀಲನೆ", "Phone Verification"),
                             style = MaterialTheme.typography.bodyLarge.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary
@@ -172,7 +174,7 @@ fun PhoneInputScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "ಮುಂದುವರಿಯಲು ನಿಮ್ಮ 10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ\nEnter your 10-digit mobile number to proceed.",
+                            text = tr("ಮುಂದುವರಿಯಲು ನಿಮ್ಮ 10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ", "Enter your 10-digit mobile number to proceed."),
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = TextSecondary,
                                 lineHeight = 18.sp
@@ -239,7 +241,7 @@ fun PhoneInputScreen(
                                 if (phoneVal.length == 10) {
                                     onSendOtp(phoneVal)
                                 } else {
-                                    errorVal = "ಸರಿಯಾದ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ / Enter a valid 10-digit number"
+                                    errorVal = tr("ಸರಿಯಾದ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ", "Enter a valid 10-digit number")
                                 }
                             },
                             enabled = !isLoading,
@@ -262,7 +264,7 @@ fun PhoneInputScreen(
                                 )
                             } else {
                                 Text(
-                                    text = "ಒಟಿಪಿ ಕಳುಹಿಸಿ / Send OTP",
+                                    text = tr("ಒಟಿಪಿ ಕಳುಹಿಸಿ", "Send OTP"),
                                     style = MaterialTheme.typography.labelLarge.copy(
                                         color = Color.White,
                                         fontWeight = FontWeight.Bold
@@ -274,8 +276,7 @@ fun PhoneInputScreen(
                         Spacer(modifier = Modifier.height(12.dp))
                         val legalContext = LocalContext.current
                         Text(
-                            text = "ಮುಂದುವರಿಯುವ ಮೂಲಕ ನೀವು 18+ ವಯಸ್ಸಿನವರು ಮತ್ತು ಗೌಪ್ಯತಾ ನೀತಿಗೆ ಒಪ್ಪುತ್ತೀರಿ.\n" +
-                                "By continuing you confirm you are 18+ and agree to our Privacy Policy.",
+                            text = tr("ಮುಂದುವರಿಯುವ ಮೂಲಕ ನೀವು 18+ ವಯಸ್ಸಿನವರು ಮತ್ತು ಗೌಪ್ಯತಾ ನೀತಿಗೆ ಒಪ್ಪುತ್ತೀರಿ.", "By continuing you confirm you are 18+ and agree to our Privacy Policy."),
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.Gray,
                             textAlign = TextAlign.Center,
@@ -285,7 +286,7 @@ fun PhoneInputScreen(
                             onClick = { LegalLinks.open(legalContext, LegalLinks.PRIVACY_POLICY) },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("ಗೌಪ್ಯತಾ ನೀತಿ ಓದಿ / Read Privacy Policy", color = PrimaryGreen)
+                            Text(tr("ಗೌಪ್ಯತಾ ನೀತಿ ಓದಿ", "Read Privacy Policy"), color = PrimaryGreen)
                         }
                     }
                 }

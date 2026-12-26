@@ -1,5 +1,6 @@
 package com.okallamitra.app.features.account.ui
 
+import com.okallamitra.app.i18n.tr
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -53,16 +54,16 @@ fun DeleteAccountDialog(viewModel: DeleteAccountViewModel, onDeleted: () -> Unit
         DeleteAccountState.Checking, DeleteAccountState.SendingOtp, DeleteAccountState.Deleting -> AlertDialog(
             onDismissRequest = {},
             confirmButton = {},
-            title = { Text("ಖಾತೆ ಅಳಿಸಿ / Delete account") },
+            title = { Text(tr("ಖಾತೆ ಅಳಿಸಿ", "Delete account")) },
             text = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(modifier = Modifier.size(24.dp))
                     Spacer(Modifier.width(16.dp))
                     Text(
                         when (s) {
-                            DeleteAccountState.SendingOtp -> "OTP ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ… / Sending OTP…"
-                            DeleteAccountState.Deleting -> "ಅಳಿಸಲಾಗುತ್ತಿದೆ… / Deleting your data…"
-                            else -> "ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ… / Checking…"
+                            DeleteAccountState.SendingOtp -> tr("OTP ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…", "Sending OTP…")
+                            DeleteAccountState.Deleting -> tr("ಅಳಿಸಲಾಗುತ್ತಿದೆ…", "Deleting your data…")
+                            else -> tr("ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…", "Checking…")
                         }
                     )
                 }
@@ -71,31 +72,33 @@ fun DeleteAccountDialog(viewModel: DeleteAccountViewModel, onDeleted: () -> Unit
 
         is DeleteAccountState.Blocked -> AlertDialog(
             onDismissRequest = viewModel::dismiss,
-            title = { Text("ಈಗ ಅಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ / Can't delete yet") },
+            title = { Text(tr("ಈಗ ಅಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ", "Can't delete yet")) },
             text = {
                 Text(
-                    "ನಿಮ್ಮ ${s.openContracts} ಒಪ್ಪಂದ(ಗಳು) ಇನ್ನೂ ಪೂರ್ಣಗೊಂಡಿಲ್ಲ. ಕೆಲಸ ಮತ್ತು ಪಾವತಿ ಮುಗಿಸಿದ ನಂತರ ಖಾತೆ ಅಳಿಸಿ.\n\n" +
+                    tr(
+                        "ನಿಮ್ಮ ${s.openContracts} ಒಪ್ಪಂದ(ಗಳು) ಇನ್ನೂ ಪೂರ್ಣಗೊಂಡಿಲ್ಲ. ಕೆಲಸ ಮತ್ತು ಪಾವತಿ ಮುಗಿಸಿದ ನಂತರ ಖಾತೆ ಅಳಿಸಿ.",
                         "You have ${s.openContracts} contract(s) still in progress. Finish the work and settle the payment " +
-                        "(see the Contracts tab), then delete your account."
+                            "(see the Contracts tab), then delete your account."
+                    )
                 )
             },
-            confirmButton = { TextButton(onClick = viewModel::dismiss) { Text("ಸರಿ / OK") } }
+            confirmButton = { TextButton(onClick = viewModel::dismiss) { Text(tr("ಸರಿ", "OK")) } }
         )
 
         DeleteAccountState.Confirm -> AlertDialog(
             onDismissRequest = viewModel::dismiss,
-            title = { Text("ಖಾತೆ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಬೇಕೆ? / Delete your account permanently?") },
+            title = { Text(tr("ಖಾತೆ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಬೇಕೆ?", "Delete your account permanently?")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("ಇವು ಅಳಿಸಲಾಗುತ್ತವೆ / This deletes:", fontWeight = FontWeight.Bold)
-                    Text("• ನಿಮ್ಮ ಲಾಗಿನ್ ಮತ್ತು ಪ್ರೊಫೈಲ್ / Your login and profile\n• ಕೆಲಸದ ಪೋಸ್ಟ್‌ಗಳು ಮತ್ತು ಅರ್ಜಿಗಳು / Job posts and applications\n• ಅಧಿಸೂಚನೆಗಳು / Your alerts")
+                    Text(tr("ಇವು ಅಳಿಸಲಾಗುತ್ತವೆ", "This deletes:"), fontWeight = FontWeight.Bold)
+                    Text(tr("• ನಿಮ್ಮ ಲಾಗಿನ್ ಮತ್ತು ಪ್ರೊಫೈಲ್\n• ಕೆಲಸದ ಪೋಸ್ಟ್‌ಗಳು ಮತ್ತು ಅರ್ಜಿಗಳು\n• ಅಧಿಸೂಚನೆಗಳು", "• Your login and profile\n• Job posts and applications\n• Your alerts"))
                     Text(
-                        "ಪೂರ್ಣಗೊಂಡ ಒಪ್ಪಂದ ಮತ್ತು ಪಾವತಿ ದಾಖಲೆಗಳನ್ನು 3 ವರ್ಷ ಇಡಲಾಗುತ್ತದೆ. / Completed contract and payment records are kept for up to 3 years for the other party.",
+                        tr("ಪೂರ್ಣಗೊಂಡ ಒಪ್ಪಂದ ಮತ್ತು ಪಾವತಿ ದಾಖಲೆಗಳನ್ನು ಇನ್ನೊಬ್ಬ ಪಕ್ಷದವರಿಗಾಗಿ ಗರಿಷ್ಠ 3 ವರ್ಷ ಇಡಲಾಗುತ್ತದೆ.", "Completed contract and payment records are kept for up to 3 years for the other party."),
                         style = MaterialTheme.typography.bodySmall
                     )
-                    Text("ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. / This cannot be undone.", color = Danger, fontWeight = FontWeight.Bold)
+                    Text(tr("ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.", "This cannot be undone."), color = Danger, fontWeight = FontWeight.Bold)
                     TextButton(onClick = { LegalLinks.open(context, LegalLinks.PRIVACY_POLICY) }) {
-                        Text("ಗೌಪ್ಯತಾ ನೀತಿ / Privacy Policy")
+                        Text(tr("ಗೌಪ್ಯತಾ ನೀತಿ", "Privacy Policy"))
                     }
                 }
             },
@@ -103,23 +106,23 @@ fun DeleteAccountDialog(viewModel: DeleteAccountViewModel, onDeleted: () -> Unit
                 TextButton(onClick = {
                     val activity = context.findActivity()
                     if (activity != null) viewModel.confirm(activity)
-                }) { Text("ಅಳಿಸಿ / Delete", color = Danger, fontWeight = FontWeight.Bold) }
+                }) { Text(tr("ಅಳಿಸಿ", "Delete"), color = Danger, fontWeight = FontWeight.Bold) }
             },
-            dismissButton = { TextButton(onClick = viewModel::dismiss) { Text("ರದ್ದು / Cancel") } }
+            dismissButton = { TextButton(onClick = viewModel::dismiss) { Text(tr("ರದ್ದು", "Cancel")) } }
         )
 
         is DeleteAccountState.EnterOtp -> {
             var code by remember(s) { mutableStateOf("") }
             AlertDialog(
                 onDismissRequest = viewModel::dismiss,
-                title = { Text("OTP ನಮೂದಿಸಿ / Enter OTP") },
+                title = { Text(tr("OTP ನಮೂದಿಸಿ", "Enter OTP")) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("ದೃಢೀಕರಿಸಲು ${s.phone} ಗೆ ಕಳುಹಿಸಿದ OTP ನಮೂದಿಸಿ.\nTo confirm it's you, enter the OTP sent to ${s.phone}.")
+                        Text(tr("ದೃಢೀಕರಿಸಲು ${s.phone} ಗೆ ಕಳುಹಿಸಿದ OTP ನಮೂದಿಸಿ.", "To confirm it's you, enter the OTP sent to ${s.phone}."))
                         OutlinedTextField(
                             value = code,
                             onValueChange = { code = it.filter(Char::isDigit).take(6) },
-                            label = { Text("6-digit OTP") },
+                            label = { Text(tr("6-ಅಂಕಿಯ OTP", "6-digit OTP")) },
                             isError = s.error != null,
                             supportingText = { s.error?.let { Text(it) } },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -130,18 +133,18 @@ fun DeleteAccountDialog(viewModel: DeleteAccountViewModel, onDeleted: () -> Unit
                 },
                 confirmButton = {
                     TextButton(onClick = { viewModel.submitOtp(code) }, enabled = code.length == 6) {
-                        Text("ದೃಢೀಕರಿಸಿ ಮತ್ತು ಅಳಿಸಿ / Confirm & delete", color = Danger)
+                        Text(tr("ದೃಢೀಕರಿಸಿ ಮತ್ತು ಅಳಿಸಿ", "Confirm & delete"), color = Danger)
                     }
                 },
-                dismissButton = { TextButton(onClick = viewModel::dismiss) { Text("ರದ್ದು / Cancel") } }
+                dismissButton = { TextButton(onClick = viewModel::dismiss) { Text(tr("ರದ್ದು", "Cancel")) } }
             )
         }
 
         is DeleteAccountState.Error -> AlertDialog(
             onDismissRequest = viewModel::dismiss,
-            title = { Text("ಖಾತೆ ಅಳಿಸಲಾಗಲಿಲ್ಲ / Couldn't delete account") },
+            title = { Text(tr("ಖಾತೆ ಅಳಿಸಲಾಗಲಿಲ್ಲ", "Couldn't delete account")) },
             text = { Text(s.message) },
-            confirmButton = { TextButton(onClick = viewModel::dismiss) { Text("ಸರಿ / OK") } }
+            confirmButton = { TextButton(onClick = viewModel::dismiss) { Text(tr("ಸರಿ", "OK")) } }
         )
     }
 }
