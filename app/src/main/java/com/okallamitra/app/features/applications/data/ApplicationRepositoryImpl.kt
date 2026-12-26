@@ -9,6 +9,7 @@ import com.okallamitra.app.features.notifications.domain.NotificationRepository
 import com.okallamitra.app.features.jobs.data.model.Job
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -22,6 +23,10 @@ class ApplicationRepositoryImpl @Inject constructor(
 ) : ApplicationRepository {
 
     private val TAG = "ApplicationRepositoryImpl"
+
+    /** Rules refuse blocked pairs. The message stays vague so nobody learns they were blocked. */
+    private fun orNotAllowed(e: Exception, message: String): Exception =
+        if ((e as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) Exception(message, e) else e
 
     override fun applyForJob(application: JobApplication): Flow<Result<Unit>> = callbackFlow {
         val ref = firestore.collection("applications")
@@ -52,7 +57,7 @@ class ApplicationRepositoryImpl @Inject constructor(
             }
             .addOnFailureListener {
                 Log.e(TAG, "Failed to submit application", it)
-                trySend(Result.failure(it))
+                trySend(Result.failure(orNotAllowed(it, tr("ಈ ಕೆಲಸಕ್ಕೆ ಅರ್ಜಿ ಹಾಕಲು ಸಾಧ್ಯವಿಲ್ಲ", "You can't apply to this job"))))
                 close()
             }
         awaitClose()
@@ -247,7 +252,7 @@ class ApplicationRepositoryImpl @Inject constructor(
         }
         .addOnFailureListener {
             Log.e(TAG, "Accept transaction failed", it)
-            trySend(Result.failure(it))
+            trySend(Result.failure(orNotAllowed(it, tr("ಈ ಕಾರ್ಮಿಕರನ್ನು ನೇಮಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ", "You can't hire this worker"))))
             close()
         }
         awaitClose()

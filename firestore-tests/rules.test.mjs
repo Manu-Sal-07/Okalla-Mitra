@@ -301,6 +301,59 @@ describe('reviews', () => {
   });
 });
 
+describe('blocks', () => {
+  const block = (from, to) => setDoc(doc(db(from), 'blocks', `${from}_${to}`), {
+    blockerId: from, blockedId: to, blockedName: 'X', createdAt: serverTimestamp(),
+  });
+  const apply = () => setDoc(doc(db(LABOURER), 'applications', appId), pendingApp);
+  const decide = (status) => updateDoc(doc(db(FARMER), 'applications', appId), { status });
+  const alert = (from, to) => setDoc(doc(db(from), 'notifications', 'n1'), {
+    recipientId: to, senderId: from, title: 't', message: 'm', read: false,
+  });
+  beforeEach(async () => seed((fs) => setDoc(doc(fs, 'jobs', 'job1'), openJob)));
+
+  for (const [from, to] of [[FARMER, LABOURER], [LABOURER, FARMER]]) {
+    it(`${from} blocking ${to} stops applying and hiring until unblocked`, async () => {
+      await assertSucceeds(block(from, to));
+      await assertFails(apply());
+      await seed((fs) => setDoc(doc(fs, 'applications', appId), pendingApp));
+      await assertFails(decide('ACCEPTED'));
+      await assertSucceeds(deleteDoc(doc(db(from), 'blocks', `${from}_${to}`)));
+      await assertSucceeds(decide('ACCEPTED'));
+    });
+  }
+  it('a pending application can still be rejected after a block', async () => {
+    await seed((fs) => setDoc(doc(fs, 'applications', appId), pendingApp));
+    await block(FARMER, LABOURER);
+    await assertSucceeds(decide('REJECTED'));
+  });
+  it('someone blocked cannot send alerts to the person who blocked them', async () => {
+    await block(FARMER, LABOURER);
+    await assertFails(alert(LABOURER, FARMER));
+    await assertSucceeds(alert(FARMER, LABOURER));
+  });
+  it('an existing contract carries on after a block', async () => {
+    await seed((fs) => setDoc(doc(fs, 'contracts', appId), {
+      contractId: appId, farmerId: FARMER, labourerId: LABOURER, contractStatus: 'PAYMENT_PENDING',
+    }));
+    await block(LABOURER, FARMER);
+    await assertSucceeds(updateDoc(doc(db(FARMER), 'contracts', appId), { contractStatus: 'PAID', paymentStatus: 'MARKED_PAID', paymentMethod: 'CASH' }));
+  });
+  it('a block is private: only the blocker can list or remove it, or create it', async () => {
+    await block(FARMER, LABOURER);
+    const snap = await assertSucceeds(getDocs(query(collection(db(FARMER), 'blocks'), where('blockerId', '==', FARMER))));
+    assert.equal(snap.size, 1);
+    const seen = (uid) => doc(db(uid), 'blocks', `${FARMER}_${LABOURER}`);
+    await assertFails(getDoc(seen(LABOURER)));
+    await assertFails(getDocs(query(collection(db(LABOURER), 'blocks'), where('blockedId', '==', LABOURER))));
+    await assertFails(deleteDoc(seen(LABOURER)));
+    await assertFails(setDoc(doc(db(OTHER), 'blocks', `${LABOURER}_${FARMER}`), {
+      blockerId: LABOURER, blockedId: FARMER, blockedName: 'X', createdAt: serverTimestamp(),
+    }));
+    await assertFails(block(FARMER, FARMER));
+  });
+});
+
 describe('notifications', () => {
   it('can create a notification as yourself, recipient can read and mark it read', async () => {
     await assertSucceeds(setDoc(doc(db(LABOURER), 'notifications', 'n1'), {

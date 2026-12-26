@@ -21,6 +21,11 @@ service cloud.firestore {
     function before() { return resource.data; }
     function after() { return request.resource.data; }
 
+    function blocked(blockerId, blockedId) {
+      return exists(/databases/$(database)/documents/blocks/$(blockerId + '_' + blockedId));
+    }
+    function eitherBlocked(a, b) { return blocked(a, b) || blocked(b, a); }
+
     // ---------- users ----------
     // Private: only the owner reads their own doc (phone, FCM token live here).
     match /users/{userId} {
@@ -82,12 +87,14 @@ service cloud.firestore {
                     && after().status == 'PENDING'
                     && get(/databases/$(database)/documents/jobs/$(after().jobId)).data.status == 'OPEN'
                     && get(/databases/$(database)/documents/jobs/$(after().jobId)).data.farmerId == after().farmerId
-                    && after().farmerId != uid();
+                    && after().farmerId != uid()
+                    && !eitherBlocked(after().farmerId, uid());
 
       allow update: if signedIn() && onlyChanges(['status', 'updatedAt']) && (
         // Farmer decides a pending application.
         (before().farmerId == uid() && before().status == 'PENDING'
-          && after().status in ['ACCEPTED', 'REJECTED'])
+          && (after().status == 'REJECTED'
+            || (after().status == 'ACCEPTED' && !eitherBlocked(before().labourerId, uid()))))
         ||
         // Labourer withdraws while still pending.
         (before().labourerId == uid() && before().status == 'PENDING'
@@ -180,7 +187,8 @@ service cloud.firestore {
                     && after().senderId == uid()
                     && after().read == false
                     && after().title is string && after().title.size() < 200
-                    && after().message is string && after().message.size() < 1000;
+                    && after().message is string && after().message.size() < 1000
+                    && !blocked(after().recipientId, uid());
       allow update: if signedIn() && before().recipientId == uid() && onlyChanges(['read']);
       allow delete: if signedIn() && before().recipientId == uid();
     }
@@ -228,6 +236,20 @@ service cloud.firestore {
                     && after().createdAt == request.time
                     && exists(/databases/$(database)/documents/reviews/$(after().reviewId));
       allow read, delete: if signedIn() && before().reporterId == uid();
+    }
+
+    // ---------- blocks ----------
+    // Doc id is "<blockerId>_<blockedId>". Private to the blocker, so nobody learns they're blocked.
+    // Stops new applications, hiring and alerts; existing contracts carry on so they can be settled.
+    match /blocks/{blockId} {
+      allow create: if signedIn()
+                    && after().keys().hasOnly(['blockerId', 'blockedId', 'blockedName', 'createdAt'])
+                    && after().blockerId == uid()
+                    && after().blockedId is string && after().blockedId != uid()
+                    && blockId == uid() + '_' + after().blockedId
+                    && after().blockedName is string && after().blockedName.size() <= 100
+                    && after().createdAt == request.time;
+      allow read, delete: if signedIn() && before().blockerId == uid();
     }
 
     // ---------- analytics (system only) ----------
