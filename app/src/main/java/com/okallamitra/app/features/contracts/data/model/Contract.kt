@@ -35,6 +35,22 @@ data class Contract(
     /** Amount payable, tolerant of contracts created before totalAmount existed. */
     fun payableAmount(): Double = if (totalAmount > 0) totalAmount else agreedWage * durationDays.coerceAtLeast(1)
 
+    /** Finished stages of the four: work, approval, payment, receipt. */
+    fun stagesDone(): Int = when (contractStatus) {
+        STATUS_COMPLETION_REQUESTED -> 1
+        STATUS_PAYMENT_PENDING -> 2
+        STATUS_PAID -> 3
+        STATUS_COMPLETED -> 4
+        else -> 0
+    }
+
+    /** True when the contract can't move on until this side acts. */
+    fun isWaitingFor(farmer: Boolean): Boolean = when (contractStatus) {
+        STATUS_COMPLETION_REQUESTED, STATUS_PAYMENT_PENDING -> farmer
+        STATUS_ACTIVE, STATUS_PAID -> !farmer
+        else -> false
+    }
+
     /**
      * When the worker may rate a farmer who hasn't paid; null if that doesn't apply.
      * firestore.rules enforces the same dates. ACTIVE counts because rejecting a request returns

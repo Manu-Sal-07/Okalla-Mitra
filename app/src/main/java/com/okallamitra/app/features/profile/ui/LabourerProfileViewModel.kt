@@ -108,7 +108,7 @@ class LabourerProfileViewModel @Inject constructor(
                         village = profile.village
                         selectedSkills.clear()
                         selectedSkills.addAll(profile.skills)
-                        expectedWage = profile.expectedWage.toString()
+                        expectedWage = profile.expectedWage.toString().removeSuffix(".0")
                         experience = profile.experience.toString()
                         upiId = profile.upiId
                         isAvailable = profile.isAvailable

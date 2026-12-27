@@ -2,18 +2,29 @@ package com.okallamitra.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val PrimaryGreen = Color(0xFF1B5E20) // Deep, solid forest green
-val PrimaryLight = Color(0xFF489E50) // Harmonious green accent
-val PrimaryDark = Color(0xFF113E14)  // Ultra-dark green
-val AccentGreen = Color(0xFF2E7D32)  // Soft medium forest green
-val MintGreen = Color(0xFFE8F6ED)    // Clean, light green surface tint
-val AccentOrange = Color(0xFFE65100) // Rich orange for secondary actions
-val AlertRed = Color(0xFFC62828)     // Deep semantic red
+// Greens: the logo's leaf green, and paddy at different ages.
+val PrimaryGreen = Color(0xFF025638)
+val PrimaryDark = Color(0xFF013524)
+val PaddyGreen = Color(0xFF5FA03A)
+val MintGreen = Color(0xFFE2F0E4)
 
-val TextPrimary = Color(0xFF1B1B1B)   // Soft off-black
-val TextSecondary = Color(0xFF555555) // Clean dark gray
-val TextLight = Color(0xFF8A8A8A)     // Modern light gray
+// Turmeric: money, and anything waiting for the user.
+val Turmeric = Color(0xFFF5B301)
+val TurmericInk = Color(0xFF7A4E00)
+val TurmericTint = Color(0xFFFFF0C7)
 
-val BackgroundGreenTint = Color(0xFFF5F8F6) // Premium very light green-tinted background
+// Kumkum: errors and actions that can't be undone.
+val AlertRed = Color(0xFFB3261E)
+val AlertTint = Color(0xFFFBE5E2)
+
+// Pond: neutral information.
+val PondBlue = Color(0xFF1D5C89)
+val PondTint = Color(0xFFDDEBF6)
+
+val TextPrimary = Color(0xFF10241A)
+val TextSecondary = Color(0xFF4C5F54)
+
+val BackgroundGreenTint = Color(0xFFF1F5EF)
 val SurfaceWhite = Color(0xFFFFFFFF)
-val DividerGrey = Color(0xFFE9EBEA)        // Soft gray divider
+val DividerGrey = Color(0xFFDCE5DC)
+val QuietTint = Color(0xFFE9EEE8)

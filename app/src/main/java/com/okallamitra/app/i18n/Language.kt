@@ -2,8 +2,9 @@ package com.okallamitra.app.i18n
 
 import android.content.Context
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -11,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import java.util.Locale
 
@@ -53,7 +55,18 @@ fun trSaved(text: String): String {
 }
 
 /** Display text for fixed English values the app stores or compares (statuses, categories, options). */
-fun label(value: String): String = if (AppLanguage.isKannada) KANNADA_LABELS[value] ?: value else value
+fun label(value: String): String = if (AppLanguage.isKannada) KANNADA_LABELS[value] ?: value else englishLabel(value)
+
+/** Stored statuses are in capitals ("PAYMENT_PENDING"); people get plain words. */
+internal fun englishLabel(value: String): String = when (value) {
+    "UPI" -> value
+    "COMPLETION_REQUESTED" -> "Awaiting approval"
+    "PAYMENT_PENDING" -> "Payment due"
+    "MARKED_PAID" -> "Paid"
+    "DISPUTED" -> "Not received"
+    value.uppercase() -> value.lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase)
+    else -> value
+}
 
 private val KANNADA_LABELS = mapOf(
     // Filters and job options
@@ -72,10 +85,10 @@ private val KANNADA_LABELS = mapOf(
 
 /** Shows the other language's own name, so people who can't read the current one can still find it. */
 @Composable
-fun LanguageToggle(modifier: Modifier = Modifier) {
+fun LanguageToggle(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
     val context = LocalContext.current
     TextButton(onClick = { AppLanguage.toggle(context) }, modifier = modifier) {
-        Icon(Icons.Default.Language, contentDescription = null)
-        Text(" " + tr("English", "ಕನ್ನಡ"))
+        Icon(Icons.Rounded.Language, contentDescription = null, tint = color)
+        Text(" " + tr("English", "ಕನ್ನಡ"), color = color)
     }
 }

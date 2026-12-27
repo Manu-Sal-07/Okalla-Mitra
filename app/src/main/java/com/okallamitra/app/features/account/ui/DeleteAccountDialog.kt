@@ -1,6 +1,7 @@
 package com.okallamitra.app.features.account.ui
 
 import com.okallamitra.app.i18n.tr
+import com.okallamitra.app.ui.theme.AlertRed
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -27,13 +28,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
-private val Danger = Color(0xFFC62828)
+private val Danger = AlertRed
 
 /**
  * Renders whatever step of account deletion the [viewModel] is in.

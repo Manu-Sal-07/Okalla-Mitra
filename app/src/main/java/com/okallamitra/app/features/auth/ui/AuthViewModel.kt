@@ -9,6 +9,9 @@ import com.okallamitra.app.features.auth.data.model.UserProfile
 import com.okallamitra.app.features.auth.domain.AuthRepository
 import com.okallamitra.app.features.auth.domain.UserRepository
 import com.google.firebase.FirebaseException
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.PhoneAuthCredential
 import com.google.firebase.auth.PhoneAuthProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,6 +36,16 @@ sealed interface ProfileSaveState {
     object Loading : ProfileSaveState
     object Success : ProfileSaveState
     data class Error(val message: String) : ProfileSaveState
+}
+
+/** Firebase's own messages are technical and English only. */
+private fun authErrorText(error: Throwable, codeEntered: Boolean): String = when (error) {
+    is FirebaseNetworkException -> tr("ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ. ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", "No internet. Check it and try again.")
+    is FirebaseTooManyRequestsException -> tr("ಹಲವು ಬಾರಿ ಪ್ರಯತ್ನಿಸಿದ್ದೀರಿ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.", "Too many tries. Please wait a while and try again.")
+    is FirebaseAuthInvalidCredentialsException ->
+        if (codeEntered) tr("ಕೋಡ್ ತಪ್ಪಾಗಿದೆ. ಮತ್ತೆ ನಮೂದಿಸಿ.", "That code is wrong. Please enter it again.")
+        else tr("ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಸರಿಯಿಲ್ಲ", "That mobile number isn't valid")
+    else -> error.localizedMessage ?: tr("OTP ಪರಿಶೀಲನೆ ವಿಫಲವಾಗಿದೆ", "OTP verification failed")
 }
 
 @HiltViewModel
@@ -71,7 +84,7 @@ class AuthViewModel @Inject constructor(
 
             override fun onVerificationFailed(e: FirebaseException) {
                 Log.e(TAG, "onVerificationFailed: OTP send failed", e)
-                _authState.value = AuthState.Error(e.localizedMessage ?: tr("OTP ಪರಿಶೀಲನೆ ವಿಫಲವಾಗಿದೆ", "OTP verification failed"))
+                _authState.value = AuthState.Error(authErrorText(e, codeEntered = false))
             }
 
             override fun onCodeSent(
@@ -105,7 +118,7 @@ class AuthViewModel @Inject constructor(
                 }
                 result.onFailure { error ->
                     Log.e(TAG, "verifyOtp: Failure", error)
-                    _authState.value = AuthState.Error(error.localizedMessage ?: tr("OTP ಪರಿಶೀಲನೆ ವಿಫಲವಾಗಿದೆ", "OTP verification failed"))
+                    _authState.value = AuthState.Error(authErrorText(error, codeEntered = true))
                 }
             }
         }
@@ -118,7 +131,7 @@ class AuthViewModel @Inject constructor(
                 result.onSuccess { user -> checkUserExists(user.uid) }
                 result.onFailure { error ->
                     Log.e(TAG, "Auto sign-in failed", error)
-                    _authState.value = AuthState.Error(error.localizedMessage ?: tr("OTP ಪರಿಶೀಲನೆ ವಿಫಲವಾಗಿದೆ", "OTP verification failed"))
+                    _authState.value = AuthState.Error(authErrorText(error, codeEntered = true))
                 }
             }
         }
