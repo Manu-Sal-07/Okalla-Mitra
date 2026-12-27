@@ -1,5 +1,6 @@
 package com.okallamitra.app.features.jobs.ui
 
+import com.okallamitra.app.i18n.label
 import com.okallamitra.app.i18n.tr
 import android.location.Location
 import android.util.Log
@@ -10,6 +11,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.okallamitra.app.features.auth.domain.AuthRepository
 import com.okallamitra.app.features.jobs.data.model.Job
+import com.okallamitra.app.features.jobs.data.model.VoiceJob
 import com.okallamitra.app.features.jobs.domain.JobRepository
 import com.okallamitra.app.features.location.LocationService
 import com.okallamitra.app.features.profile.data.model.FarmerProfile
@@ -128,6 +130,23 @@ class CreateJobViewModel @Inject constructor(
             }
             isLocationLoading = false
         }
+    }
+
+    /** Puts what the farmer said into the form. Things not said keep their current value. */
+    fun fillFrom(job: VoiceJob) {
+        job.category?.let { category = it; categoryError = null }
+        job.workers?.let { workersNeeded = it.toString(); workersError = null }
+        job.wage?.let { wagePerDay = it.toString(); wageError = null }
+        job.date?.let(::voiceDate)?.let { jobDate = it; dateError = null }
+        job.days?.let {
+            val option = if (it == 1) "1 Day" else "$it Days"
+            durationSelection = if (it in listOf(1, 2, 3, 5)) option else "Custom"
+            customDurationDays = if (durationSelection == "Custom") it.toString() else ""
+            durationError = null
+        }
+        val work = job.category?.let { if (it == "Other") tr("ಕೃಷಿ ಕೆಲಸ", "Farm work") else label(it) }
+        (job.title ?: work.takeIf { title.isBlank() })?.let { title = it; titleError = null }
+        (job.details ?: title.takeIf { description.isBlank() && it.isNotBlank() })?.let { description = it; descriptionError = null }
     }
 
     fun createJob() {

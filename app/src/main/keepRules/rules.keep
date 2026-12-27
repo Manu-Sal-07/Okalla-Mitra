@@ -12,3 +12,9 @@
 # Crashlytics: readable stack traces
 -keepattributes SourceFile, LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# Razorpay checkout (from its Android guide): a WebView calls back into the app
+-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
+-dontwarn com.razorpay.**
+-keep class com.razorpay.** { *; }
+-keepclasseswithmembers class * { public void onPayment*(...); }
