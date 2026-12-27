@@ -30,6 +30,10 @@ android {
         versionCode = 2
         versionName = "0.2.0"
 
+        // Shows the Razorpay test checkout: ./gradlew assembleRelease -PtestPayments=true
+        // Leave it off for the Play Store: no real money moves in it.
+        buildConfigField("boolean", "TEST_PAYMENTS", (findProperty("testPayments") == "true").toString())
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -99,6 +103,10 @@ dependencies {
     implementation(libs.firebase.messaging)
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
+    implementation(libs.firebase.functions)
+
+    // Test-mode checkout only; see functions/razorpay.js
+    implementation(libs.razorpay.checkout)
 
     // Location Service
     implementation(libs.play.services.location)

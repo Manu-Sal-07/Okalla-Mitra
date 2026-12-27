@@ -1,6 +1,7 @@
 package com.okallamitra.app.features.contracts.ui
 
 import com.okallamitra.app.i18n.tr
+import android.app.Activity
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,6 +9,7 @@ import com.okallamitra.app.features.auth.domain.AuthRepository
 import com.okallamitra.app.features.auth.domain.UserRepository
 import com.okallamitra.app.features.contracts.data.model.Contract
 import com.okallamitra.app.features.contracts.domain.ContractRepository
+import com.okallamitra.app.features.payments.ui.TestCheckout
 import com.okallamitra.app.features.profile.domain.LabourerRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -33,7 +36,8 @@ class ContractViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository,
     private val contractRepository: ContractRepository,
-    private val labourerRepository: LabourerRepository
+    private val labourerRepository: LabourerRepository,
+    private val testCheckout: TestCheckout
 ) : ViewModel() {
 
     private val TAG = "ContractViewModel"
@@ -117,6 +121,16 @@ class ContractViewModel @Inject constructor(
     fun markPaid(contractId: String, method: String, reference: String) = runAction(
         contractId, tr("ಪಾವತಿ ದಾಖಲಿಸಲಾಗಿದೆ. ಕಾರ್ಮಿಕರ ದೃಢೀಕರಣಕ್ಕಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ.", "Payment recorded. Waiting for worker to confirm.")
     ) { contractRepository.markPaid(contractId, method, reference.trim()) }
+
+    /** Razorpay test checkout; only offered in builds made with -PtestPayments=true. */
+    fun payOnlineTest(activity: Activity, contract: Contract) = runAction(
+        contract.contractId, tr("ಪರೀಕ್ಷಾ ಪಾವತಿ ಯಶಸ್ವಿ. ನಿಜವಾದ ಹಣ ಹೋಗಿಲ್ಲ.", "Test payment successful. No real money was sent.")
+    ) {
+        flow {
+            val paid = runCatching { testCheckout.pay(activity, contract.contractId, contract.jobTitle) }
+            emit(paid.mapCatching { check(it) { tr("ಪಾವತಿ ಪೂರ್ಣಗೊಂಡಿಲ್ಲ", "Payment not completed") } })
+        }
+    }
 
     fun confirmPaymentReceived(contractId: String) = runAction(
         contractId, tr("ಧನ್ಯವಾದಗಳು! ಒಪ್ಪಂದ ಪೂರ್ಣಗೊಂಡಿದೆ", "Thank you! Contract completed.")

@@ -1,0 +1,15 @@
+{
+  "name": "okalla-mitra-functions",
+  "private": true,
+  "description": "Server side of test payments (Razorpay) and voice job posting (Sarvam).",
+  "type": "module",
+  "main": "index.js",
+  "engines": { "node": "22" },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^7.0.0"
+  }
+}

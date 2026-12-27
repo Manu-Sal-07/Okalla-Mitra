@@ -1,5 +1,9 @@
 package com.okallamitra.app.features.dashboard.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import com.okallamitra.app.BuildConfig
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -292,6 +296,9 @@ private fun LabourerActions(
         )
         Contract.STATUS_PAYMENT_PENDING -> StatusNote(tr("ರೈತರು $amount ಪಾವತಿಸಬೇಕಿದೆ", "Waiting for the farmer to pay $amount"), Tone.Pond)
         Contract.STATUS_PAID -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (contract.paymentMethod == Contract.METHOD_TEST) StatusNote(
+                tr("ಇದು ಪರೀಕ್ಷಾ ಪಾವತಿ. ನಿಜವಾದ ಹಣ ಕಳುಹಿಸಿಲ್ಲ.", "This was a test payment. No real money was sent."), Tone.Kumkum
+            )
             StatusNote(
                 tr("ರೈತರು $amount ಪಾವತಿಸಿದ್ದಾರೆ (${label(contract.paymentMethod)}). ಹಣ ಬಂದಿದೆಯೇ?", "The farmer says they paid $amount (${label(contract.paymentMethod)}). Did you receive it?"),
                 Tone.Turmeric
@@ -303,6 +310,13 @@ private fun LabourerActions(
         }
         Contract.STATUS_COMPLETED -> StatusNote(tr("ಪೂರ್ಣಗೊಂಡಿದೆ, ಹಣ ಬಂದಿದೆ", "Completed and paid"))
     }
+}
+
+/** A sheet's context is a wrapper around the activity. */
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @Composable
@@ -360,6 +374,11 @@ private fun FarmerActions(contract: Contract, busy: Boolean, viewModel: Contract
             } else if (vpa != null) {
                 Text(tr("ಈ ಕಾರ್ಮಿಕರು UPI ID ಸೇರಿಸಿಲ್ಲ", "This worker has not added a UPI ID."), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             }
+            val activity = remember(context) { context.findActivity() }
+            if (BuildConfig.TEST_PAYMENTS && activity != null) AppButton(
+                tr("ಆನ್‌ಲೈನ್ ಪಾವತಿ (ಪರೀಕ್ಷೆ)", "Pay online (test)"), { viewModel.payOnlineTest(activity, contract) },
+                kind = ButtonKind.Soft, loading = busy, modifier = Modifier.fillMaxWidth()
+            )
             AppButton(
                 tr("ನಗದು ನೀಡಿದ್ದೇನೆ", "I paid in cash"), { confirmCash = true },
                 kind = ButtonKind.Soft, enabled = !busy, modifier = Modifier.fillMaxWidth()

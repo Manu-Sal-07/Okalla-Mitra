@@ -145,7 +145,7 @@ fun DashboardScreen(
                         applicantsViewModel = hiltViewModel(),
                         onPostJob = { selectedTab = DashboardTab.CREATE_JOB }
                     )
-                    DashboardTab.CREATE_JOB -> CreateJobTab(viewModel = hiltViewModel(), onJobCreated = { selectedTab = DashboardTab.MY_JOBS })
+                    DashboardTab.CREATE_JOB -> CreateJobTab(viewModel = hiltViewModel(), voice = hiltViewModel(), onJobCreated = { selectedTab = DashboardTab.MY_JOBS })
                     DashboardTab.JOB_FEED -> JobFeedTab(userName = name, viewModel = hiltViewModel())
                     DashboardTab.MY_APPLICATIONS -> LabourerApplicationsTab(
                         viewModel = hiltViewModel(),

@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.okallamitra.app.features.jobs.ui.CreateJobUiState
 import com.okallamitra.app.features.jobs.ui.CreateJobViewModel
+import com.okallamitra.app.features.jobs.ui.VoiceJobViewModel
 import com.okallamitra.app.i18n.AppLanguage
 import com.okallamitra.app.i18n.label
 import com.okallamitra.app.i18n.tr
@@ -52,7 +53,8 @@ private fun pickerDate(daysAhead: Int): Date {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun CreateJobTab(viewModel: CreateJobViewModel, onJobCreated: () -> Unit) {
+fun CreateJobTab(viewModel: CreateJobViewModel, voice: VoiceJobViewModel, onJobCreated: () -> Unit) {
+    var talking by remember { mutableStateOf(false) }
     val uiState by viewModel.uiState.collectAsState()
     val haptics = LocalHapticFeedback.current
     val dateFormatter = remember(AppLanguage.isKannada) { SimpleDateFormat("EEE, dd MMM", AppLanguage.locale) }
@@ -72,12 +74,30 @@ fun CreateJobTab(viewModel: CreateJobViewModel, onJobCreated: () -> Unit) {
     val sectionTops = remember { IntArray(4) }
     fun section(index: Int) = Modifier.onPlaced { sectionTops[index] = it.positionInParent().y.toInt() }
 
+    val post = {
+        viewModel.createJob()
+        val wrong = firstSectionWithError(viewModel)
+        if (wrong >= 0) {
+            haptics.performHapticFeedback(HapticFeedbackType.Reject)
+            scope.launch { scroll.animateScrollTo(sectionTops[wrong]) }
+        }
+    }
+
+    if (talking) VoiceJobSheet(voice, onDismiss = { talking = false }) { job, postNow ->
+        viewModel.fillFrom(job)
+        if (postNow) {
+            talking = false
+            post()
+        }
+    }
+
     Column(Modifier.fillMaxSize().background(SurfaceWhite).imePadding()) {
         ScreenTitle(tr("ಹೊಸ ಕೆಲಸ ಹಾಕಿ", "Post a job"))
         Column(
             Modifier.weight(1f).verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(26.dp)
         ) {
+            VoiceJobCard { talking = true }
             FormSection(tr("ಯಾವ ಕೆಲಸ?", "What work is it?"), section(0)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     JobCategories.forEach { category ->
@@ -174,14 +194,7 @@ fun CreateJobTab(viewModel: CreateJobViewModel, onJobCreated: () -> Unit) {
             }
             AppButton(
                 tr("ಕೆಲಸ ಪೋಸ್ಟ್ ಮಾಡಿ", "Post job"), loading = uiState is CreateJobUiState.Loading, height = 56.dp, modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    viewModel.createJob()
-                    val wrong = firstSectionWithError(viewModel)
-                    if (wrong >= 0) {
-                        haptics.performHapticFeedback(HapticFeedbackType.Reject)
-                        scope.launch { scroll.animateScrollTo(sectionTops[wrong]) }
-                    }
-                }
+                onClick = post
             )
         }
     }

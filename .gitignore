@@ -30,6 +30,7 @@ quest.py
 # Cloud Functions
 functions/node_modules/
 functions/lib/
+functions/.secret.local
 .firebase/
 firebase-debug.log
 node_modules/

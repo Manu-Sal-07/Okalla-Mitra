@@ -31,6 +31,7 @@ firebase deploy --only hosting --project okkala-mitra
 | Location → **Precise location** | Yes | No | Optional (user can type the location instead) | App functionality |
 | App activity → **Other user-generated content** (job posts, applications, ratings and review comments, reports) | Yes | No | Required | App functionality |
 | App activity → **App interactions** | Yes | No | Required | Analytics |
+| Audio → **Voice or sound recordings** (posting a job by voice; the phone's speech service hears it, and only text reaches our server and Sarvam AI) | Yes | No | Optional | App functionality |
 | App info and performance → **Crash logs**, **Diagnostics** | Yes | No | Required | Analytics |
 | Device or other IDs → **Device or other IDs** (FCM token, Firebase installation ID) | Yes | No | Required | App functionality (notifications), Analytics |
 
@@ -43,11 +44,11 @@ firebase deploy --only hosting --project okkala-mitra
 - **Ads:** No ads.
 - **Content rating questionnaire:** Utility/productivity. Users can communicate (phone calls initiated outside the app), so answer "Yes" to users interacting. No other sensitive content.
 - **User-generated content:** Yes: job posts and review comments. Job posts, people and reviews can each be **reported** with a reason. Reports land in the `reports` collection in the Firebase console: `targetType` and `targetId` give the document in `jobs`, `users` or `reviews`. Check it regularly. Remove a bad job by setting its `status` to `CANCELLED`, delete a bad review, and disable a bad account under Authentication. Delete the report once handled. Users can **block** each other from a job, an application or a contract.
-- **Financial features:** The app does **not** provide payments, loans or banking. It opens the user's own UPI app with the amount filled in, and records that a payment happened. Declare "My app doesn't provide any financial features" unless that changes.
+- **Financial features:** The app does **not** provide payments, loans or banking. It opens the user's own UPI app with the amount filled in, and records that a payment happened. Declare "My app doesn't provide any financial features" unless that changes. Store builds must be made **without** `-PtestPayments=true`, which adds a Razorpay test checkout that moves no real money.
 - **Government apps:** No.
 - **News apps:** No.
 - **Health apps:** No.
-- **Permissions:** `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` are foreground only, used to find jobs nearby and set job location. `POST_NOTIFICATIONS` is used for job and payment alerts.
+- **Permissions:** `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` are foreground only, used to find jobs nearby and set job location. `POST_NOTIFICATIONS` is used for job and payment alerts. `RECORD_AUDIO` is asked for only when a farmer taps the microphone to post a job by voice.
 
 ## Before production
 - [ ] Placeholders filled in and hosting deployed; both URLs open in a browser

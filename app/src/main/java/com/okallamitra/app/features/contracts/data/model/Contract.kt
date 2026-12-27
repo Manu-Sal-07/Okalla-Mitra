@@ -29,7 +29,7 @@ data class Contract(
     val updatedAt: Date? = null,
     val razorpayPaymentId: String = "",   // legacy (Razorpay removed in v0.2)
     val transactionId: String = "",       // UPI reference number entered by farmer (optional)
-    val paymentMethod: String = "",       // UPI or CASH
+    val paymentMethod: String = "",       // UPI, CASH or RAZORPAY_TEST
     val paymentConfirmedAt: Date? = null  // labourer confirmed money received
 ) {
     /** Amount payable, tolerant of contracts created before totalAmount existed. */
@@ -82,5 +82,6 @@ data class Contract(
 
         const val METHOD_UPI = "UPI"
         const val METHOD_CASH = "CASH"
+        const val METHOD_TEST = "RAZORPAY_TEST"   // written by functions/razorpay.js; no real money moves
     }
 }

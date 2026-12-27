@@ -20,6 +20,19 @@ jobs:
       - name: Build release (R8 check, unsigned)
         run: ./gradlew assembleRelease
 
+  functions:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: functions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+
   firestore-rules:
     runs-on: ubuntu-latest
     defaults:

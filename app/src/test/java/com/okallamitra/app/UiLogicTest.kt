@@ -1,5 +1,7 @@
 package com.okallamitra.app
 
+import com.okallamitra.app.features.jobs.data.model.VoiceJob
+import com.okallamitra.app.features.jobs.ui.voiceDate
 import com.okallamitra.app.i18n.englishLabel
 import com.okallamitra.app.features.contracts.data.model.Contract
 import com.okallamitra.app.ui.components.initialsOf
@@ -50,5 +52,17 @@ class UiLogicTest {
     fun englishStatusesReadAsWords() {
         val shown = listOf("OPEN", "PAYMENT_PENDING", "UPI", "CASH", "2 Days", "Harvesting").map(::englishLabel)
         assertEquals(listOf("Open", "Payment due", "UPI", "Cash", "2 Days", "Harvesting"), shown)
+    }
+
+    @Test
+    fun voiceJobAsksForWhatIsMissingAndTakesCorrections() {
+        val first = VoiceJob(category = "Harvesting", workers = 5, date = "2026-12-28")
+        assertEquals(VoiceJob.Slot.DAYS, first.nextMissing())
+        val fixed = first + VoiceJob(workers = 6, days = 2) + VoiceJob(wage = 600)
+        assertEquals(null, fixed.nextMissing())
+        assertEquals(6, fixed.workers)
+        assertEquals(7200.0, fixed.totalWages()!!, 0.0)
+        assertEquals(1798416000000L, voiceDate("2026-12-28")!!.time)
+        assertEquals(null, voiceDate("tomorrow"))
     }
 }

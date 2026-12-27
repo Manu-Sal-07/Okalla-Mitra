@@ -64,6 +64,7 @@ internal fun englishLabel(value: String): String = when (value) {
     "PAYMENT_PENDING" -> "Payment due"
     "MARKED_PAID" -> "Paid"
     "DISPUTED" -> "Not received"
+    "RAZORPAY_TEST" -> "Online test"
     value.uppercase() -> value.lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase)
     else -> value
 }
@@ -80,7 +81,7 @@ private val KANNADA_LABELS = mapOf(
     "PENDING" to "ಬಾಕಿ ಇದೆ", "ACCEPTED" to "ಅಂಗೀಕೃತ", "REJECTED" to "ತಿರಸ್ಕೃತ", "WITHDRAWN" to "ಹಿಂಪಡೆಯಲಾಗಿದೆ",
     "ACTIVE" to "ಸಕ್ರಿಯ", "COMPLETION_REQUESTED" to "ಅನುಮೋದನೆ ಬಾಕಿ", "PAYMENT_PENDING" to "ಪಾವತಿ ಬಾಕಿ",
     "PAID" to "ಪಾವತಿಸಲಾಗಿದೆ", "MARKED_PAID" to "ಪಾವತಿ ದಾಖಲಾಗಿದೆ", "CONFIRMED" to "ದೃಢೀಕರಿಸಲಾಗಿದೆ",
-    "DISPUTED" to "ಹಣ ಬಂದಿಲ್ಲ", "SUCCESS" to "ಯಶಸ್ವಿ", "FAILED" to "ವಿಫಲ", "CASH" to "ನಗದು"
+    "DISPUTED" to "ಹಣ ಬಂದಿಲ್ಲ", "SUCCESS" to "ಯಶಸ್ವಿ", "FAILED" to "ವಿಫಲ", "CASH" to "ನಗದು", "RAZORPAY_TEST" to "ಆನ್‌ಲೈನ್ ಪರೀಕ್ಷೆ"
 )
 
 /** Shows the other language's own name, so people who can't read the current one can still find it. */
