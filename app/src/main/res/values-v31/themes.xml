@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Same green as the in-app splash, so the system one hands over without a white flash. -->
+    <style name="Theme.Okalla_Mitra" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/leaf</item>
+    </style>
+</resources>

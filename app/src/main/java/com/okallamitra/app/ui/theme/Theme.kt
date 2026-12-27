@@ -1,56 +1,56 @@
 package com.okallamitra.app.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 
-private val Shapes = androidx.compose.material3.Shapes(
-    small = RoundedCornerShape(8.dp),
+private val AppShapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp)
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp)
 )
 
-private val DarkColorScheme = darkColorScheme(
-    primary = AccentGreen,
-    secondary = PrimaryLight,
-    tertiary = AccentOrange,
-    background = TextPrimary,
-    surface = TextPrimary,
-    error = AlertRed,
-    onPrimary = TextPrimary,
-    onSecondary = TextPrimary,
-    onBackground = SurfaceWhite,
-    onSurface = SurfaceWhite
-)
-
-private val LightColorScheme = lightColorScheme(
+// Every role is set: any left out falls back to Material's lavender in dialogs, menus and pickers.
+private val AppColors = lightColorScheme(
     primary = PrimaryGreen,
-    secondary = PrimaryLight,
-    tertiary = AccentOrange,
-    background = BackgroundGreenTint,
-    surface = SurfaceWhite,
-    error = AlertRed,
     onPrimary = SurfaceWhite,
+    primaryContainer = MintGreen,
+    onPrimaryContainer = PrimaryDark,
+    secondary = PaddyGreen,
     onSecondary = SurfaceWhite,
+    secondaryContainer = MintGreen,
+    onSecondaryContainer = PrimaryDark,
+    tertiary = Turmeric,
+    onTertiary = TextPrimary,
+    tertiaryContainer = TurmericTint,
+    onTertiaryContainer = TurmericInk,
+    background = BackgroundGreenTint,
     onBackground = TextPrimary,
-    onSurface = TextPrimary
+    surface = SurfaceWhite,
+    onSurface = TextPrimary,
+    surfaceVariant = QuietTint,
+    onSurfaceVariant = TextSecondary,
+    surfaceTint = PrimaryGreen,
+    surfaceContainerLowest = SurfaceWhite,
+    surfaceContainerLow = SurfaceWhite,
+    surfaceContainer = SurfaceWhite,
+    surfaceContainerHigh = SurfaceWhite,
+    surfaceContainerHighest = QuietTint,
+    error = AlertRed,
+    onError = SurfaceWhite,
+    errorContainer = AlertTint,
+    onErrorContainer = AlertRed,
+    outline = androidx.compose.ui.graphics.Color(0xFF8A9A8F),
+    outlineVariant = DividerGrey
 )
 
+/** Light only: it stays readable in direct sun, where most people use the app. */
 @Composable
-fun OkallaMitraTheme(
-    darkTheme: Boolean = false, // Light mode is default for outdoors readability
-    content: @Composable () -> Unit
-) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        shapes = Shapes,
-        content = content
-    )
+fun OkallaMitraTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = AppColors, typography = Typography, shapes = AppShapes, content = content)
 }

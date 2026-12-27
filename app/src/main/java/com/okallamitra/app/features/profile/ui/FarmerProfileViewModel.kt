@@ -74,7 +74,7 @@ class FarmerProfileViewModel @Inject constructor(
                         district = profile.district
                         taluk = profile.taluk
                         village = profile.village
-                        farmSize = profile.farmSize.toString()
+                        farmSize = profile.farmSize.toString().removeSuffix(".0")
                         primaryCrop = profile.primaryCrop
                         latitude = profile.latitude
                         longitude = profile.longitude

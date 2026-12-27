@@ -2,14 +2,13 @@ package com.okallamitra.app.ui.navigation
 
 import com.okallamitra.app.i18n.tr
 import android.app.Activity
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Agriculture
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,11 +16,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -43,8 +39,16 @@ import com.okallamitra.app.features.profile.ui.FarmerProfileScreen
 import com.okallamitra.app.features.profile.ui.FarmerProfileViewModel
 import com.okallamitra.app.features.profile.ui.LabourerProfileScreen
 import com.okallamitra.app.features.profile.ui.LabourerProfileViewModel
-import com.okallamitra.app.ui.theme.MintGreen
+import com.okallamitra.app.ui.components.AppButton
+import com.okallamitra.app.ui.components.BrandMark
+import com.okallamitra.app.ui.components.ButtonKind
+import com.okallamitra.app.ui.components.Glide
+import com.okallamitra.app.ui.components.StatusBarIcons
 import com.okallamitra.app.ui.theme.PrimaryGreen
+import com.okallamitra.app.ui.theme.SurfaceWhite
+import androidx.compose.ui.text.style.TextAlign
+
+private const val TRAVEL_MS = 380
 
 @Composable
 fun AppNavHost(
@@ -104,37 +108,34 @@ fun AppNavHost(
     NavHost(
         navController = navController,
         startDestination = startDestination,
-        modifier = modifier
+        modifier = modifier,
+        // The splash dissolves; every other page slides in from the side it is reached from.
+        enterTransition = {
+            if (initialState.destination.route == Screen.Splash.route) fadeIn(tween(400))
+            else slideIntoContainer(SlideDirection.Start, tween(TRAVEL_MS, easing = Glide)) + fadeIn(tween(200))
+        },
+        exitTransition = {
+            if (initialState.destination.route == Screen.Splash.route) fadeOut(tween(400))
+            else slideOutOfContainer(SlideDirection.Start, tween(TRAVEL_MS, easing = Glide)) { it / 4 } + fadeOut(tween(TRAVEL_MS))
+        },
+        popEnterTransition = { slideIntoContainer(SlideDirection.End, tween(TRAVEL_MS, easing = Glide)) { it / 4 } + fadeIn(tween(TRAVEL_MS)) },
+        popExitTransition = { slideOutOfContainer(SlideDirection.End, tween(TRAVEL_MS, easing = Glide)) + fadeOut(tween(200, 150)) }
     ) {
         composable(Screen.Splash.route) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background),
-                contentAlignment = Alignment.Center
+            StatusBarIcons(dark = false)
+            // Picks up where the system splash ends: same green, same logo.
+            Column(
+                modifier = Modifier.fillMaxSize().background(PrimaryGreen),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(
-                        modifier = Modifier
-                            .size(80.dp)
-                            .background(MintGreen, shape = MaterialTheme.shapes.small),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Agriculture,
-                            contentDescription = "Splash Logo",
-                            tint = PrimaryGreen,
-                            modifier = Modifier.size(48.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(24.dp))
-                    val err = sessionError
-                    if (err == null) {
-                        CircularProgressIndicator(color = PrimaryGreen)
-                    } else {
-                        Text(text = err, color = MaterialTheme.colorScheme.error)
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Button(onClick = routeToSession) { Text(tr("ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ", "Retry")) }
+                BrandMark(120.dp)
+                val err = sessionError
+                AnimatedVisibility(err != null) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
+                        Text(err.orEmpty(), color = SurfaceWhite, textAlign = TextAlign.Center)
+                        Spacer(modifier = Modifier.height(16.dp))
+                        AppButton(tr("ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ", "Retry"), onClick = routeToSession, kind = ButtonKind.Soft)
                     }
                 }
             }
@@ -178,10 +179,7 @@ fun AppNavHost(
                         authViewModel.sendOtp(phone, activity)
                     }
                 },
-                onNavigateBack = { navController.popBackStack() },
-                // Routing after success is handled once, below, by routeAfterSignIn().
-                onNavigateToRoleSelection = {},
-                onNavigateToDashboard = {}
+                onNavigateBack = { navController.popBackStack() }
             )
 
             LaunchedEffect(authState) {

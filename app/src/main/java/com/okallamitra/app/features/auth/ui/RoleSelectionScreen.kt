@@ -1,34 +1,32 @@
 package com.okallamitra.app.features.auth.ui
 
-import com.okallamitra.app.i18n.LanguageToggle
-import com.okallamitra.app.i18n.tr
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Agriculture
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.rounded.Agriculture
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.okallamitra.app.ui.theme.MintGreen
-import com.okallamitra.app.ui.theme.PrimaryGreen
-import com.okallamitra.app.ui.theme.TextPrimary
-import com.okallamitra.app.ui.theme.TextSecondary
+import com.okallamitra.app.i18n.LanguageToggle
+import com.okallamitra.app.i18n.tr
+import com.okallamitra.app.ui.components.*
+import com.okallamitra.app.ui.theme.*
 
 @Composable
 fun RoleSelectionScreen(
@@ -36,209 +34,64 @@ fun RoleSelectionScreen(
     onSaveRole: (String) -> Unit,
     onNavigateToProfile: (String) -> Unit
 ) {
-    var selectedRole by remember { mutableStateOf<String?>(null) }
-    val isLoading = profileSaveState is ProfileSaveState.Loading
-    val errorMessage = (profileSaveState as? ProfileSaveState.Error)?.message
+    var role by rememberSaveable { mutableStateOf<String?>(null) }
+    val loading = profileSaveState is ProfileSaveState.Loading
 
     LaunchedEffect(profileSaveState) {
-        if (profileSaveState is ProfileSaveState.Success) {
-            selectedRole?.let { onNavigateToProfile(it) }
-        }
+        if (profileSaveState is ProfileSaveState.Success) role?.let(onNavigateToProfile)
     }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(modifier = Modifier.height(12.dp))
-
-            LanguageToggle(modifier = Modifier.align(Alignment.End))
-
-            Spacer(modifier = Modifier.height(24.dp))
-
+    StatusBarIcons(dark = true)
+    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+        LanguageToggle(Modifier.align(Alignment.End))
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(tr("ನೀವು ಯಾರು?", "Who are you?"), style = MaterialTheme.typography.headlineLarge, color = TextPrimary)
             Text(
-                text = tr("ನಿಮ್ಮ ಪಾತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ", "Select Your Role"),
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    color = PrimaryGreen,
-                    fontWeight = FontWeight.Bold
-                ),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
+                tr("ಇದನ್ನು ನಂತರ ಬದಲಾಯಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.", "You can't change this later."),
+                style = MaterialTheme.typography.bodyLarge, color = TextSecondary
             )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = tr("ನೀವು ಆಪ್ ಅನ್ನು ಹೇಗೆ ಬಳಸಲು ಬಯಸುತ್ತೀರಿ?", "How would you like to use this app?"),
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-                color = TextSecondary,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(36.dp))
-
-            // Cards section
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
-            ) {
-                RoleCard(
-                    titleKn = "ರೈತ",
-                    titleEn = "Farmer",
-                    descKn = "ನಾನು ಕೆಲಸ ನೀಡಲು ಮತ್ತು ಕೂಲಿ ಕಾರ್ಮಿಕರನ್ನು ಹುಡುಕಲು ಬಯಸುತ್ತೇನೆ.",
-                    descEn = "I want to offer work and find agricultural labourers.",
-                    icon = Icons.Default.Agriculture,
-                    isSelected = selectedRole == "farmer",
-                    enabled = !isLoading,
-                    onClick = { selectedRole = "farmer" },
-                    modifier = Modifier.weight(1f)
-                )
-
-                RoleCard(
-                    titleKn = "ಕಾರ್ಮಿಕ",
-                    titleEn = "Labourer",
-                    descKn = "ನಾನು ಕೃಷಿ ಕೆಲಸಗಳನ್ನು ಹುಡುಕಲು ಮತ್ತು ದಿನಗೂಲಿ ಗಳಿಸಲು ಬಯಸುತ್ತೇನೆ.",
-                    descEn = "I want to search for farming jobs and earn daily wages.",
-                    icon = Icons.Default.Groups,
-                    isSelected = selectedRole == "labourer",
-                    enabled = !isLoading,
-                    onClick = { selectedRole = "labourer" },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            if (errorMessage != null) {
-                Text(
-                    text = errorMessage,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Action Button
-            Button(
-                onClick = {
-                    selectedRole?.let { role ->
-                        onSaveRole(role)
-                    }
-                },
-                enabled = selectedRole != null && !isLoading,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = PrimaryGreen,
-                    disabledContainerColor = TextSecondary.copy(alpha = 0.3f)
-                ),
-                shape = MaterialTheme.shapes.medium
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        color = Color.White,
-                        modifier = Modifier.size(24.dp),
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Text(
-                        text = tr("ಮುಂದುವರಿಯಿರಿ", "Continue"),
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-            }
+            Spacer(Modifier.height(4.dp))
+            RoleCard(
+                tr("ರೈತ", "Farmer"), tr("ನನ್ನ ಜಮೀನಿಗೆ ಕಾರ್ಮಿಕರು ಬೇಕು", "I need workers for my farm"),
+                Icons.Rounded.Agriculture, Tone.Turmeric, role == "farmer", !loading
+            ) { role = "farmer" }
+            RoleCard(
+                tr("ಕಾರ್ಮಿಕ", "Labourer"), tr("ನನಗೆ ದಿನಗೂಲಿ ಕೆಲಸ ಬೇಕು", "I want daily-wage work"),
+                Icons.Rounded.Groups, Tone.Pond, role == "labourer", !loading
+            ) { role = "labourer" }
+            ErrorLine((profileSaveState as? ProfileSaveState.Error)?.message)
         }
+        AppButton(
+            tr("ಮುಂದುವರಿಯಿರಿ", "Continue"), onClick = { role?.let(onSaveRole) },
+            enabled = role != null, loading = loading, height = 56.dp, modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
 @Composable
-fun RoleCard(
-    titleKn: String,
-    titleEn: String,
-    descKn: String,
-    descEn: String,
-    icon: ImageVector,
-    isSelected: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val animatedCardColor by animateColorAsState(
-        targetValue = if (isSelected) MintGreen else Color.White,
-        label = "cardColor"
-    )
-    val animatedBorderColor by animateColorAsState(
-        targetValue = if (isSelected) PrimaryGreen else Color(0xFFE0E0E0),
-        label = "borderColor"
-    )
-    val animatedIconTint by animateColorAsState(
-        targetValue = if (isSelected) PrimaryGreen else TextSecondary,
-        label = "iconTint"
-    )
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled) { onClick() },
-        border = BorderStroke(if (isSelected) 2.dp else 1.dp, animatedBorderColor),
-        colors = CardDefaults.cardColors(containerColor = animatedCardColor),
-        shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 4.dp else 1.dp)
+private fun RoleCard(title: String, text: String, icon: ImageVector, tone: Tone, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    val source = remember { MutableInteractionSource() }
+    val edge by animateColorAsState(if (selected) PrimaryGreen else DividerGrey, label = "edge")
+    val fill by animateColorAsState(if (selected) MintGreen else SurfaceWhite, label = "fill")
+    Surface(
+        selected = selected, enabled = enabled, interactionSource = source,
+        onClick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); onClick() },
+        shape = RoundedCornerShape(28.dp), color = fill, border = BorderStroke(if (selected) 2.dp else 1.dp, edge),
+        modifier = Modifier.fillMaxWidth().pressScale(source)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            // Premium circular icon badge
-            Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .background(
-                        color = if (isSelected) PrimaryGreen.copy(alpha = 0.12f) else Color(0xFFF4F4F4),
-                        shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = animatedIconTint,
-                    modifier = Modifier.size(38.dp)
-                )
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconTile(icon, tone, size = 88.dp, shape = RoundedCornerShape(24.dp))
+            Spacer(Modifier.width(18.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
+                Text(text, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
             }
-            Spacer(modifier = Modifier.height(14.dp))
-            Text(
-                text = tr(titleKn, titleEn),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    color = if (isSelected) PrimaryGreen else TextPrimary,
-                    fontWeight = FontWeight.Bold
-                )
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = tr(descKn, descEn),
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontWeight = FontWeight.Medium,
-                    color = if (isSelected) PrimaryGreen.copy(alpha = 0.8f) else TextPrimary
-                ),
-                textAlign = TextAlign.Center
-            )
+            Box(Modifier.size(32.dp)) {
+                androidx.compose.animation.AnimatedVisibility(selected, enter = scaleIn(spring(dampingRatio = 0.45f, stiffness = 500f)), exit = fadeOut()) {
+                    Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(32.dp))
+                }
+            }
         }
     }
 }
